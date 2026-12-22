@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>7 Wonders Architects — Online</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>🏛️ 7 Wonders Architects</h1>
+    <div id="room-badge" class="badge hidden"></div>
+  </header>
+
+  <!-- LOBBY VIEW -->
+  <main id="lobby-view" class="panel">
+    <div class="lobby-card">
+      <h2>Play Online (2–7 Players)</h2>
+      <div class="form-row">
+        <label for="player-name">Your Name</label>
+        <input id="player-name" type="text" placeholder="e.g. Alex" maxlength="16" />
+      </div>
+      <div class="form-row">
+        <label for="room-code">Room Code (leave blank to create)</label>
+        <input id="room-code" type="text" placeholder="e.g. GIZA" maxlength="8" style="text-transform:uppercase" />
+      </div>
+      <div class="btn-group">
+        <button id="btn-create" class="btn primary">Create Room</button>
+        <button id="btn-join" class="btn secondary">Join Room</button>
+      </div>
+      <p id="lobby-error" class="error-text"></p>
+    </div>
+
+    <div id="waiting-room" class="lobby-card hidden">
+      <h3>Waiting Room — Code: <span id="display-room-code"></span></h3>
+      <ul id="player-list"></ul>
+      <div class="btn-group">
+        <button id="btn-start" class="btn primary hidden">Start Game</button>
+        <button id="btn-leave" class="btn danger">Leave</button>
+      </div>
+      <p class="hint">Share the Room Code with your friends (2 to 7 players).</p>
+    </div>
+  </main>
+
+  <!-- GAME VIEW -->
+  <main id="game-view" class="hidden">
+    <section class="table-center">
+      <div class="status-bar">
+        <span id="turn-indicator"></span>
+        <span id="conflict-tracker"></span>
+        <span id="cat-owner"></span>
+      </div>
+
+      <div class="center-row">
+        <div class="deck-area">
+          <div class="card-slot" id="slot-left">
+            <span class="slot-label">Left Deck</span>
+            <button id="btn-draw-left" class="card-btn"></button>
+          </div>
+          <div class="card-slot" id="slot-center">
+            <span class="slot-label">Center Deck</span>
+            <button id="btn-draw-center" class="card-btn card-back"></button>
+          </div>
+          <div class="card-slot" id="slot-right">
+            <span class="slot-label">Right Deck</span>
+            <button id="btn-draw-right" class="card-btn"></button>
+          </div>
+        </div>
+
+        <div class="progress-area">
+          <h4>Progress Tokens</h4>
+          <div id="progress-pool" class="token-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="players-grid" class="players-grid"></section>
+
+    <section class="log-panel">
+      <h4>Action Log</h4>
+      <div id="game-log"></div>
+    </section>
+  </main>
+
+  <!-- MODAL (Progress Token Pick / Game Over) -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div id="modal-content" class="modal-box"></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
