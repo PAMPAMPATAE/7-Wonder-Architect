@@ -46,7 +46,7 @@ function renderLocalGame() {
 function attachRoom(roomId, playerId) {
   if (unsubscribeRoom) {
     unsubscribeRoom();
-    unsubscribeRoom = null;
+    unsubscribeRoom = null;`
   }
 
   currentRoomId = roomId;
@@ -98,10 +98,11 @@ window.addEventListener("unhandledrejection", (event) => {
 
 document.getElementById("btn-create").addEventListener("click", async () => {
   const name = document.getElementById("player-name").value.trim() || "Architect";
+  const preferredCode = document.getElementById("room-code").value.trim();
   try {
     setError("");
     setLobbyBusy(true);
-    const { roomId, playerId } = await createRoom(name);
+    const { roomId, playerId } = await createRoom(name, preferredCode);
     attachRoom(roomId, playerId);
   } catch (e) {
     setError(e?.message || "Could not create room.");
