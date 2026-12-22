@@ -1,4 +1,4 @@
-import { db, ref, set, get, update, onValue } from "./firebase-config.js";
+import { db, doc, setDoc, getDoc, updateDoc, onSnapshot } from "./firebase-config.js";
 
 export function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -16,98 +16,81 @@ export function getPlayerId() {
   return id;
 }
 
-function formatFirebaseError(err) {
+function formatError(err) {
   const code = err?.code ? `[${err.code}] ` : "";
-  const msg = err?.message || "Unknown Firebase error.";
-  return `${code}${msg}`;
+  return `${code}${err?.message || "Firestore error."}`;
 }
 
-function withTimeout(promise, ms = 10000) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(
-        () =>
-          reject(
-            new Error(
-              "Timed out talking to Realtime Database. Confirm it is created in Firebase Console, rules are published, and CUSTOM_DATABASE_URL matches if non-US."
-            )
-          ),
-        ms
-      )
-    )
-  ]);
-}
-
-export async function createRoom(hostName) {
-  const roomId = generateRoomCode();
+export async function createRoom(hostName, preferredCode = "") {
+  const cleaned = preferredCode.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  const roomId = cleaned.length >= 4 ? cleaned : generateRoomCode();
   const hostId = getPlayerId();
+
   try {
-    await withTimeout(
-      set(ref(db, `rooms/${roomId}`), {
-        hostId,
-        status: "lobby",
-        members: { [hostId]: { name: hostName, joinedAt: Date.now() } }
-      })
-    );
+    await setDoc(doc(db, "rooms", roomId), {
+      hostId,
+      status: "lobby",
+      members: {
+        [hostId]: { name: hostName, joinedAt: Date.now() }
+      },
+      gameState: null
+    });
     return { roomId, playerId: hostId };
   } catch (err) {
-    throw new Error(formatFirebaseError(err));
+    throw new Error(formatError(err));
   }
 }
 
 export async function joinRoom(roomId, playerName) {
   const code = roomId.toUpperCase().trim();
   try {
-    const snap = await withTimeout(get(ref(db, `rooms/${code}`)));
+    const ref = doc(db, "rooms", code);
+    const snap = await getDoc(ref);
     if (!snap.exists()) throw new Error("Room not found.");
-    const room = snap.val();
+    const room = snap.data();
     if (room.status !== "lobby") throw new Error("Game already in progress.");
     const count = Object.keys(room.members || {}).length;
     if (count >= 7) throw new Error("Room is full (max 7 players).");
 
     const playerId = getPlayerId();
-    await withTimeout(
-      update(ref(db, `rooms/${code}/members/${playerId}`), {
-        name: playerName,
-        joinedAt: Date.now()
-      })
-    );
+    await updateDoc(ref, {
+      [`members.${playerId}`]: { name: playerName, joinedAt: Date.now() }
+    });
     return { roomId: code, playerId };
   } catch (err) {
-    throw new Error(formatFirebaseError(err));
+    throw new Error(formatError(err));
   }
 }
 
 export async function startGameInRoom(roomId, initialGameState) {
   try {
-    await withTimeout(
-      update(ref(db, `rooms/${roomId}`), {
-        status: "playing",
-        gameState: initialGameState
-      })
-    );
+    await updateDoc(doc(db, "rooms", roomId), {
+      status: "playing",
+      gameState: initialGameState
+    });
   } catch (err) {
-    throw new Error(formatFirebaseError(err));
+    throw new Error(formatError(err));
   }
 }
 
 export async function pushGameState(roomId, gameState) {
   try {
-    await withTimeout(set(ref(db, `rooms/${roomId}/gameState`), gameState));
+    await updateDoc(doc(db, "rooms", roomId), {
+      gameState
+    });
   } catch (err) {
-    throw new Error(formatFirebaseError(err));
+    throw new Error(formatError(err));
   }
 }
 
 export function subscribeToRoom(roomId, callback, onError) {
-  return onValue(
-    ref(db, `rooms/${roomId}`),
-    (snapshot) => {
-      callback(snapshot.val());
+  return onSnapshot(
+    doc(db, "rooms", roomId),
+    (snap) => {
+      callback(snap.exists() ? snap.data() : null);
     },
-    (error) => {
-      if (onError) onError(new Error(formatFirebaseError(error)));
+    (err) => {
+      if (onError) onError(new Error(formatError(err)));
     }
   );
 }
