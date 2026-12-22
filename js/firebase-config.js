@@ -12,6 +12,7 @@ import {
 const firebaseConfig = {
   apiKey: "AIzaSyCmoj5Ab0TSXzF-hjWghrh9rYIv8aOgxrk",
   authDomain: "wonder-architect.firebaseapp.com",
+  databaseURL: "https://wonder-architect-default-rtdb.firebaseio.com",
   projectId: "wonder-architect",
   storageBucket: "wonder-architect.firebasestorage.app",
   messagingSenderId: "203423832711",
@@ -19,6 +20,6 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
+const db = getDatabase(app, firebaseConfig.databaseURL);
 
 export { db, ref, set, get, update, onValue, onDisconnect };
