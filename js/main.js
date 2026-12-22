@@ -16,6 +16,7 @@ let currentRoomId = null;
 let myPlayerId = null;
 let latestRoom = null;
 let unsubscribeRoom = null;
+let localState = null;
 
 function setError(msg) {
   document.getElementById("lobby-error").textContent = msg || "";
@@ -24,6 +25,22 @@ function setError(msg) {
 function setLobbyBusy(busy) {
   document.getElementById("btn-create").disabled = busy;
   document.getElementById("btn-join").disabled = busy;
+  document.getElementById("btn-local").disabled = busy;
+}
+
+function renderLocalGame() {
+  const activeId = localState.playerOrder[localState.turnIndex];
+  renderGame(localState, "LOCAL", activeId, {
+    onDraw: async (source) => {
+      localState = applyCardChoice(localState, activeId, source);
+      renderLocalGame();
+    },
+    onPickProgress: async (idx) => {
+      const pickerId = localState.pendingProgressPickerId || activeId;
+      localState = pickProgressToken(localState, pickerId, idx);
+      renderLocalGame();
+    }
+  });
 }
 
 function attachRoom(roomId, playerId) {
@@ -69,6 +86,11 @@ function attachRoom(roomId, playerId) {
   );
 }
 
+window.addEventListener("error", (event) => {
+  setLobbyBusy(false);
+  if (event?.message) setError(event.message);
+});
+
 window.addEventListener("unhandledrejection", (event) => {
   setLobbyBusy(false);
   setError(event.reason?.message || "Unexpected Firebase error.");
@@ -102,6 +124,14 @@ document.getElementById("btn-join").addEventListener("click", async () => {
   } finally {
     setLobbyBusy(false);
   }
+});
+
+document.getElementById("btn-local").addEventListener("click", () => {
+  const p1Name = document.getElementById("player-name").value.trim() || "Player 1";
+  const ids = ["local_1", "local_2"];
+  const names = { local_1: p1Name, local_2: "Player 2" };
+  localState = createInitialGameState(ids, names);
+  renderLocalGame();
 });
 
 document.getElementById("btn-start").addEventListener("click", async () => {
