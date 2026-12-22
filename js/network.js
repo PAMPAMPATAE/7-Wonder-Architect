@@ -16,11 +16,25 @@ export function getPlayerId() {
   return id;
 }
 
+function formatFirebaseError(err) {
+  const code = err?.code ? `[${err.code}] ` : "";
+  const msg = err?.message || "Unknown Firebase error.";
+  return `${code}${msg}`;
+}
+
 function withTimeout(promise, ms = 10000) {
   return Promise.race([
     promise,
     new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("Firebase request timed out. Check your Realtime Database URL and rules.")), ms)
+      setTimeout(
+        () =>
+          reject(
+            new Error(
+              "Timed out talking to Realtime Database. Confirm it is created in Firebase Console, rules are published, and CUSTOM_DATABASE_URL matches if non-US."
+            )
+          ),
+        ms
+      )
     )
   ]);
 }
@@ -28,47 +42,62 @@ function withTimeout(promise, ms = 10000) {
 export async function createRoom(hostName) {
   const roomId = generateRoomCode();
   const hostId = getPlayerId();
-  await withTimeout(
-    set(ref(db, `rooms/${roomId}`), {
-      hostId,
-      status: "lobby",
-      members: { [hostId]: { name: hostName, joinedAt: Date.now() } },
-      gameState: null
-    })
-  );
-  return { roomId, playerId: hostId };
+  try {
+    await withTimeout(
+      set(ref(db, `rooms/${roomId}`), {
+        hostId,
+        status: "lobby",
+        members: { [hostId]: { name: hostName, joinedAt: Date.now() } }
+      })
+    );
+    return { roomId, playerId: hostId };
+  } catch (err) {
+    throw new Error(formatFirebaseError(err));
+  }
 }
 
 export async function joinRoom(roomId, playerName) {
   const code = roomId.toUpperCase().trim();
-  const snap = await withTimeout(get(ref(db, `rooms/${code}`)));
-  if (!snap.exists()) throw new Error("Room not found.");
-  const room = snap.val();
-  if (room.status !== "lobby") throw new Error("Game already in progress.");
-  const count = Object.keys(room.members || {}).length;
-  if (count >= 7) throw new Error("Room is full (max 7 players).");
+  try {
+    const snap = await withTimeout(get(ref(db, `rooms/${code}`)));
+    if (!snap.exists()) throw new Error("Room not found.");
+    const room = snap.val();
+    if (room.status !== "lobby") throw new Error("Game already in progress.");
+    const count = Object.keys(room.members || {}).length;
+    if (count >= 7) throw new Error("Room is full (max 7 players).");
 
-  const playerId = getPlayerId();
-  await withTimeout(
-    update(ref(db, `rooms/${code}/members/${playerId}`), {
-      name: playerName,
-      joinedAt: Date.now()
-    })
-  );
-  return { roomId: code, playerId };
+    const playerId = getPlayerId();
+    await withTimeout(
+      update(ref(db, `rooms/${code}/members/${playerId}`), {
+        name: playerName,
+        joinedAt: Date.now()
+      })
+    );
+    return { roomId: code, playerId };
+  } catch (err) {
+    throw new Error(formatFirebaseError(err));
+  }
 }
 
 export async function startGameInRoom(roomId, initialGameState) {
-  await withTimeout(
-    update(ref(db, `rooms/${roomId}`), {
-      status: "playing",
-      gameState: initialGameState
-    })
-  );
+  try {
+    await withTimeout(
+      update(ref(db, `rooms/${roomId}`), {
+        status: "playing",
+        gameState: initialGameState
+      })
+    );
+  } catch (err) {
+    throw new Error(formatFirebaseError(err));
+  }
 }
 
 export async function pushGameState(roomId, gameState) {
-  await withTimeout(set(ref(db, `rooms/${roomId}/gameState`), gameState));
+  try {
+    await withTimeout(set(ref(db, `rooms/${roomId}/gameState`), gameState));
+  } catch (err) {
+    throw new Error(formatFirebaseError(err));
+  }
 }
 
 export function subscribeToRoom(roomId, callback, onError) {
@@ -78,7 +107,7 @@ export function subscribeToRoom(roomId, callback, onError) {
       callback(snapshot.val());
     },
     (error) => {
-      if (onError) onError(error);
+      if (onError) onError(new Error(formatFirebaseError(error)));
     }
   );
 }
