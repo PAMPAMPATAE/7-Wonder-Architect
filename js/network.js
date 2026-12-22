@@ -1,4 +1,4 @@
-import { db, doc, setDoc, getDoc, updateDoc, onSnapshot } from "./firebase-config.js";
+import { db, doc, setDoc, getDoc, updateDoc, onSnapshot } from "./firebase-config.js?v=2";
 
 export function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
