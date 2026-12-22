@@ -1,13 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getDatabase,
-  ref,
-  set,
-  get,
-  update,
-  onValue,
-  onDisconnect
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  getFirestore,
+  doc,
+  setDoc,
+  getDoc,
+  updateDoc,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCmoj5Ab0TSXzF-hjWghrh9rYIv8aOgxrk",
@@ -19,11 +18,6 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
-// If your Realtime Database is NOT in us-central1, paste its exact URL from
-// Firebase Console -> Realtime Database -> Data here:
-const CUSTOM_DATABASE_URL = "";
-
-const db = CUSTOM_DATABASE_URL ? getDatabase(app, CUSTOM_DATABASE_URL) : getDatabase(app);
-
-export { db, ref, set, get, update, onValue, onDisconnect };
+export { db, doc, setDoc, getDoc, updateDoc, onSnapshot };
