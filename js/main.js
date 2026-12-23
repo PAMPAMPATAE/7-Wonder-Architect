@@ -6,7 +6,7 @@ import {
   startGameInRoom,
   pushGameState,
   subscribeToRoom
-} from "./network.js?v=11";
+} from "./network.js?v=12";
 import {
   createInitialDraftState,
   createInitialGameState,
@@ -14,8 +14,8 @@ import {
   applyCardChoice,
   pickProgressToken,
   getDeckIndicesForSeat
-} from "./game-engine.js?v=11";
-import { renderLobby, renderDraft, renderGame } from "./ui.js?v=11";
+} from "./game-engine.js?v=12";
+import { renderLobby, renderDraft, renderGame } from "./ui.js?v=12";
 
 const BOT_NAMES = ["บอท อาร์ค", "บอท โซโล", "บอท ลูนา", "บอท ไททัน", "บอท โนวา", "บอท เร็กซ์"];
 
@@ -85,7 +85,6 @@ function chooseBotCardSource(state, botId) {
 function scheduleLocalBotStep() {
   clearBotTimer();
 
-  // Bot Wonder drafting
   if (localDraftRoom && localDraftRoom.draftState?.phase === "draft") {
     const draft = localDraftRoom.draftState;
     const unpickedBotId = draft.playerOrder.find((pid) => botIds.has(pid) && !draft.picks[pid]);
@@ -115,7 +114,6 @@ function scheduleLocalBotStep() {
     return;
   }
 
-  // Bot gameplay turns
   if (localState && localState.phase === "playing") {
     const pendingPicker = localState.pendingProgressPickerId;
     const activeId = pendingPicker || localState.playerOrder[localState.turnIndex];
