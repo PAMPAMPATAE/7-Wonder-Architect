@@ -1,14 +1,21 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=17";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=18";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=17";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=17";
+} from "./i18n.js?v=18";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=18";
 
 let inspectedPlayerId = null;
+
+const PROGRESS_CATEGORIES = [
+  { id: "architecture", icon: "📐", label: "สถาปัตยกรรม" },
+  { id: "strategy", icon: "⚔️", label: "กลยุทธ์" },
+  { id: "law", icon: "⚖️", label: "กฎหมาย" },
+  { id: "economy", icon: "🪙", label: "เศรษฐกิจ" }
+];
 
 function formatCard(card, hidden = false) {
   if (!card) return "ว่าง";
@@ -158,9 +165,34 @@ function countResources(player) {
   return counts;
 }
 
-function renderSideDock(player, topHandCard, isMe) {
+function getOwnedProgressIds(player) {
+  const set = new Set();
+  (player.progressTokens || []).forEach((t) => {
+    const id = typeof t === "string" ? t : t?.id;
+    if (id) set.add(id);
+  });
+  return set;
+}
+
+function renderPlayerDeck(deckCards, isMe) {
+  const topCard = deckCards?.[0];
+  const count = deckCards?.length || 0;
+  const cls = isMe ? (topCard?.color || "card-back") : "card-back";
+  const label = isMe ? formatCard(topCard, false) : `❓ คว่ำอยู่`;
+
+  return `
+    <div class="player-deck-slot" title="กองไพ่ประจำตัวผู้เล่น (${count} ใบ)">
+      <div class="player-deck-label">กองไพ่</div>
+      <div class="player-deck-card ${cls}">${label}</div>
+      <div class="player-deck-count">${count} ใบ</div>
+    </div>
+  `;
+}
+
+function renderSideDock(player) {
   const res = countResources(player);
   const soldiers = player.redCards || [];
+  const ownedProgress = getOwnedProgressIds(player);
 
   const soldierHtml = soldiers.length
     ? soldiers
@@ -168,23 +200,20 @@ function renderSideDock(player, topHandCard, isMe) {
         .join("")
     : `<span class="dock-empty">ไม่มี</span>`;
 
-  const progressHtml = (player.progressTokens || []).length
-    ? (player.progressTokens || [])
-        .map((t) => {
-          const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name };
-          return `<span class="progress-token-mini">${th.icon} ${th.name}</span>`;
-        })
-        .join("")
-    : `<span class="dock-empty">ไม่มี</span>`;
-
-  const handClass = isMe ? (topHandCard?.color || "") : "card-back";
-  const handContent = isMe ? formatCard(topHandCard, false) : `❓ คว่ำอยู่`;
+  const progressCatsHtml = PROGRESS_CATEGORIES.map((cat) => {
+    const active = ownedProgress.has(cat.id);
+    const th = PROGRESS_TH[cat.id];
+    const title = th ? `${th.name}: ${th.desc}` : cat.label;
+    return `
+      <div class="progress-cat-chip ${active ? "buff-active" : ""}" title="${title}">
+        <span>${cat.icon}</span>
+        <span>${active ? "✓" : "0"}</span>
+      </div>
+    `;
+  }).join("");
 
   return `
-    <aside class="seat-side-dock" aria-label="ข้อมูลการ์ดและทรัพยากรของ ${player.name}">
-      <div class="dock-section-title">ไพ่บนมือ</div>
-      <div class="full-hand-card ${handClass}">${handContent}</div>
-
+    <aside class="seat-side-dock" aria-label="ทรัพยากร การ์ดทหาร และความก้าวหน้าของ ${player.name}">
       <div class="dock-section-title">ทรัพยากร</div>
       <div class="material-grid">
         <div class="material-chip" title="ไม้"><span>🪵</span><span>${res.wood}</span></div>
@@ -197,8 +226,8 @@ function renderSideDock(player, topHandCard, isMe) {
       <div class="dock-section-title">การ์ดทหาร ${soldiers.length ? `(${soldiers.length})` : ""}</div>
       <div class="soldier-strip">${soldierHtml}</div>
 
-      <div class="dock-section-title">ความก้าวหน้า</div>
-      <div class="progress-strip">${progressHtml}</div>
+      <div class="dock-section-title">ความก้าวหน้า (${ownedProgress.size}/4)</div>
+      <div class="progress-category-grid">${progressCatsHtml}</div>
     </aside>
   `;
 }
@@ -314,6 +343,7 @@ function positionSeatsAroundTable(gridEl, count) {
     const y = Math.round(Math.sin(angle) * radiusY);
     cluster.style.setProperty("--x", `${x}px`);
     cluster.style.setProperty("--y", `${y}px`);
+    cluster.classList.toggle("dock-outside-left", x < -40);
   });
 }
 
@@ -469,25 +499,37 @@ export function renderGame(state, roomId, myId, handlers) {
     const p = state.players[pid];
     const wonder = WONDERS.find((w) => w.id === p.wonderId);
     const wonderName = WONDER_TH[p.wonderId] || p.wonderName;
-    const topHandCard = state.decks[p.seat]?.[0];
+    const deckCards = state.decks[p.seat] || [];
     const isMe = pid === myId;
+
+    const buffBadgesHtml = (p.progressTokens || [])
+      .map((t) => {
+        const id = typeof t === "string" ? t : t?.id;
+        const th = PROGRESS_TH[id] || { icon: "🔬", name: t?.name || id };
+        return `<span class="buff-badge" title="${th.name}">${th.icon}</span>`;
+      })
+      .join("");
 
     const cluster = document.createElement("div");
     cluster.className = `seat-cluster ${pid === activeId ? "active-turn" : ""} ${isMe ? "me" : ""}`;
     cluster.dataset.pid = pid;
 
     cluster.innerHTML = `
+      ${renderPlayerDeck(deckCards, isMe)}
       <div class="seat-pod">
         <div class="seat-header">
           <div style="min-width:0;">
             <div class="seat-name">${p.name}${isMe ? " ★" : ""}</div>
             <div class="seat-wonder-tag">${wonderName} • ${p.stagesBuilt}/5</div>
           </div>
-          <div class="seat-scores">⚔️${p.militaryTokens} 🏆${p.blueVp}</div>
+          <div class="seat-scores">
+            <span>⚔️${p.militaryTokens} 🏆${p.blueVp}</span>
+            ${buffBadgesHtml ? `<div class="progress-buff-strip">${buffBadgesHtml}</div>` : ""}
+          </div>
         </div>
         ${renderWonderMonumentSvg(wonder, p)}
       </div>
-      ${renderSideDock(p, topHandCard, isMe)}
+      ${renderSideDock(p)}
     `;
 
     cluster.querySelector(".seat-pod").onclick = () => {
