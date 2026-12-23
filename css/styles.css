@@ -114,3 +114,24 @@ input { padding: 10px; border-radius: 8px; border: 1px solid var(--surface-light
 .modal-box { background: var(--surface); border: 2px solid var(--gold); border-radius: 12px; padding: 20px; max-width: 500px; width: 100%; }
 .modal-box h3 { color: var(--gold); margin-bottom: 12px; }
 .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.wonder-shape-box {
+  background: #12100e;
+  border: 1px solid #44403c;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.wonder-svg {
+  width: 100%;
+  max-width: 120px;
+  height: 70px;
+}
+.wonder-pick-ability {
+  font-size: 0.82rem;
+  color: #e7e5e4;
+  margin-top: 8px;
+  line-height: 1.4;
+}
