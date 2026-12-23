@@ -90,12 +90,12 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 }
 
 /* Circular Tabletop Game Board */
-#game-view { max-width: 1920px; margin: 16px auto; padding: 0 12px; display: flex; flex-direction: column; gap: 16px; }
+#game-view { max-width: 1960px; margin: 16px auto; padding: 0 12px; display: flex; flex-direction: column; gap: 16px; }
 
 .table-stage {
   position: relative;
   width: 100%;
-  height: 1220px;
+  height: 1240px;
   padding: 24px;
   background:
     radial-gradient(circle at center, rgba(234, 179, 8, 0.08) 0%, rgba(28, 25, 23, 0.98) 72%),
@@ -193,8 +193,8 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   position: relative;
   width: 100%;
   height: 100%;
-  min-width: 1520px;
-  min-height: 1170px;
+  min-width: 1620px;
+  min-height: 1190px;
   z-index: 1;
   pointer-events: none;
 }
@@ -224,12 +224,57 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .seat-cluster.active-turn .seat-pod { border-color: var(--gold); box-shadow: 0 0 20px rgba(234, 179, 8, 0.42); }
 .seat-cluster.me .seat-pod { background: #2d261f; }
 
-/* Float the in-hand cards & inventory dock beside the pod without moving it */
+/* Player's own deck sits directly on the LEFT of the player board */
+.player-deck-slot {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 52px;
+  width: 82px;
+  background: #1c1917;
+  border: 1.5px solid #57534e;
+  border-radius: 12px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  z-index: 3;
+}
+.player-deck-label { font-size: 0.68rem; font-weight: 800; color: var(--muted); }
+.player-deck-card {
+  width: 100%;
+  min-height: 76px;
+  border-radius: 8px;
+  border: 1.5px solid #fef08a;
+  padding: 6px 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #57534e;
+  color: #fff;
+}
+.player-deck-card.grey { background: #57534e; }
+.player-deck-card.yellow { background: var(--yellow); color: #000; }
+.player-deck-card.blue { background: var(--blue); }
+.player-deck-card.green { background: var(--green); }
+.player-deck-card.red { background: var(--red); }
+.player-deck-card.card-back {
+  background: repeating-linear-gradient(45deg, #292524, #292524 6px, #3f3a36 6px, #3f3a36 12px);
+  border-color: var(--gold);
+}
+.player-deck-count { font-size: 0.66rem; color: #d6d3d1; font-weight: 700; }
+
+/* Side dock floats OUTWARD from the table (left for left seats, right for right/bottom seats) */
 .seat-side-dock {
   position: absolute;
   left: calc(100% + 10px);
   top: 0;
-  width: 146px;
+  width: 152px;
   background: #1c1917;
   border: 1.5px solid #44403c;
   border-radius: 14px;
@@ -240,35 +285,20 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   z-index: 3;
 }
+.seat-cluster.dock-outside-left .seat-side-dock {
+  left: auto;
+  right: calc(100% + 10px);
+}
+.seat-cluster.dock-outside-left .player-deck-slot {
+  right: auto;
+  left: calc(100% + 10px);
+}
 
 .dock-section-title {
   font-size: 0.68rem;
   font-weight: 800;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-/* Full hand top-card preview */
-.full-hand-card {
-  border-radius: 9px;
-  border: 1.5px solid #fef08a;
-  padding: 7px 8px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  line-height: 1.25;
-  text-align: center;
-  background: #57534e;
-  color: #fff;
-}
-.full-hand-card.grey { background: #57534e; }
-.full-hand-card.yellow { background: var(--yellow); color: #000; }
-.full-hand-card.blue { background: var(--blue); }
-.full-hand-card.green { background: var(--green); }
-.full-hand-card.red { background: var(--red); }
-.full-hand-card.card-back {
-  background: repeating-linear-gradient(45deg, #292524, #292524 6px, #3f3a36 6px, #3f3a36 12px);
-  border-color: var(--gold);
+  letter-spacing: 0.02em;
 }
 
 /* Material breakdown (wood, brick, stone, paper/glass, coins) */
@@ -307,21 +337,52 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   font-weight: 800;
 }
 
-/* Separate progress tokens strip */
-.progress-strip {
-  display: flex;
-  flex-wrap: wrap;
+/* Separate progress token categories (always visible, buff glow when active) */
+.progress-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
 }
-.progress-token-mini {
+.progress-cat-chip {
+  background: #141210;
+  border: 1px dashed #57534e;
+  color: #78716c;
+  border-radius: 6px;
+  padding: 3px 5px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.progress-cat-chip.buff-active {
   background: #14532d;
   border: 1px solid #4ade80;
   color: #f0fdf4;
-  border-radius: 6px;
-  padding: 2px 6px;
-  font-size: 0.68rem;
-  font-weight: 700;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.35);
 }
+
+/* Active progress buff strip beside the player header */
+.progress-buff-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.buff-badge {
+  background: #14532d;
+  border: 1px solid #86efac;
+  color: #dcfce7;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.4);
+}
+
 .dock-empty { font-size: 0.68rem; color: #78716c; }
 
 .seat-header {
@@ -333,7 +394,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 }
 .seat-name { font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat-wonder-tag { font-size: 0.74rem; color: var(--gold); font-weight: 700; }
-.seat-scores { font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+.seat-scores { font-size: 0.78rem; font-weight: 800; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 
 .wonder-monument-frame {
   background: radial-gradient(circle at 50% 15%, #2b241d 0%, #12100e 100%);
@@ -434,5 +495,5 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   .edge-deck { flex-direction: row; justify-content: center; }
   .table-ring { position: static; min-width: 0; min-height: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
   .seat-cluster { position: static; transform: none; width: 100%; }
-  .seat-side-dock { position: static; width: 100%; margin-top: 8px; }
+  .player-deck-slot, .seat-side-dock { position: static; width: 100%; margin-top: 8px; }
 }
