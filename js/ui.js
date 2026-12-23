@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=11";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=12";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=11";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=11";
+} from "./i18n.js?v=12";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=12";
 
 let inspectedPlayerId = null;
 
@@ -24,14 +24,14 @@ function formatCard(card, hidden = false) {
   return card.color;
 }
 
-function formatCardShort(card) {
-  if (!card) return "หมดกอง";
-  if (card.color === "grey") return `${RESOURCE_ICON[card.resource] || "⚙️"} ${RESOURCE_TH[card.resource] || card.resource}`;
-  if (card.color === "yellow") return "🪙 เหรียญ";
-  if (card.color === "blue") return `🏆 ${card.vp}${card.cat ? " 🐈" : ""}`;
-  if (card.color === "green") return `🔬 ${card.symbol.toUpperCase()}`;
-  if (card.color === "red") return `🛡️ ${card.shields}`;
-  return card.color;
+function formatCardSign(card) {
+  if (!card) return "—";
+  if (card.color === "grey") return `${RESOURCE_ICON[card.resource] || "⚙️"}`;
+  if (card.color === "yellow") return "🪙";
+  if (card.color === "blue") return `🏆${card.vp}${card.cat ? "🐈" : ""}`;
+  if (card.color === "green") return "🔬";
+  if (card.color === "red") return `🛡️${card.shields}`;
+  return "•";
 }
 
 function stageEffectBadge(effect) {
@@ -40,6 +40,11 @@ function stageEffectBadge(effect) {
   if (effect === "cat") return "🐈";
   if (effect === "coin") return "🪙";
   return "🏛️";
+}
+
+function stageConditionSign(stage) {
+  const op = stage.type === "same" ? "=" : "≠";
+  return `${stage.count}${op}`;
 }
 
 export function renderLobby(room, roomId, myId) {
@@ -144,8 +149,8 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
 
 function positionSeatsAroundTable(gridEl, count) {
   const pods = Array.from(gridEl.querySelectorAll(".seat-pod"));
-  const radiusX = count <= 2 ? 450 : count <= 4 ? 530 : 580;
-  const radiusY = count <= 2 ? 250 : count <= 4 ? 390 : 420;
+  const radiusX = count <= 2 ? 460 : count <= 4 ? 545 : 595;
+  const radiusY = count <= 2 ? 260 : count <= 4 ? 405 : 435;
 
   pods.forEach((pod, idx) => {
     const angle = Math.PI / 2 + (idx / count) * Math.PI * 2;
@@ -178,12 +183,12 @@ function updateCatTokenPosition(state, gridEl) {
   if (!ownerId || !state.players[ownerId]) {
     token.style.left = "50%";
     token.style.top = "calc(50% - 175px)";
-    if (homeLabel) homeLabel.textContent = "โทเคนแมว: อยู่กองกลาง";
+    if (homeLabel) homeLabel.textContent = "🐈 กลาง";
     return;
   }
 
   const ownerName = state.players[ownerId].name;
-  if (homeLabel) homeLabel.textContent = `โทเคนแมว: อยู่ที่ ${ownerName}`;
+  if (homeLabel) homeLabel.textContent = `🐈 ${ownerName}`;
 
   const pod = gridEl?.querySelector(`.seat-pod[data-pid="${ownerId}"]`);
   if (!pod || window.innerWidth <= 1120) {
@@ -217,7 +222,7 @@ function renderPlayerInspector(state) {
   panel.classList.remove("hidden");
   panel.innerHTML = `
     <div class="player-header">
-      <strong>รายละเอียดผู้เล่น: ${p.name} — ${wonderName}</strong>
+      <strong>${p.name} — ${wonderName}</strong>
       <button id="btn-close-inspector" class="btn secondary" style="flex:0 0 auto;padding:4px 10px;">ปิด</button>
     </div>
     <div class="wonder-stages">
@@ -225,18 +230,18 @@ function renderPlayerInspector(state) {
         .map((s, idx) => {
           const built = idx < p.stagesBuilt;
           return `<div class="stage ${built ? "built" : ""}">
-            <span>ขั้น ${idx + 1}: ${s.count} ${s.type === "same" ? "เหมือนกัน" : "ต่างกัน"} (${stageEffectBadge(s.effect)})</span>
-            <span>${built ? "สร้างแล้ว • " : ""}${s.vp} คะแนน</span>
+            <span>${stageConditionSign(s)} (${stageEffectBadge(s.effect)})</span>
+            <span>${built ? "✓ " : ""}${s.vp}</span>
           </div>`;
         })
         .join("")}
     </div>
     <div class="tableau" style="margin-top:8px;">
-      <span class="pill grey">ทรัพยากร: ${p.resources.map((r) => RESOURCE_TH[r] || r).join(", ") || "-"}</span>
-      <span class="pill yellow">เหรียญ: ${p.coins}</span>
-      <span class="pill green">วิทยาการ: ${p.science.join(", ") || "-"}</span>
-      <span class="pill red">โล่การ์ดแดงรวม: ${p.redCards.reduce((a, c) => a + (c.shields || 0), 0)}</span>
-      <span class="pill blue">คะแนนการ์ดน้ำเงิน: ${p.blueVp}</span>
+      <span class="pill grey">⚙️ ${p.resources.length}</span>
+      <span class="pill yellow">🪙 ${p.coins}</span>
+      <span class="pill green">🔬 ${p.science.length}</span>
+      <span class="pill red">🛡️ ${p.redCards.reduce((a, c) => a + (c.shields || 0), 0)}</span>
+      <span class="pill blue">🏆 ${p.blueVp}</span>
     </div>
   `;
 
@@ -262,8 +267,8 @@ export function renderGame(state, roomId, myId, handlers) {
   const { left, right } = getDeckIndicesForSeat(myPlayer.seat, n);
 
   document.getElementById("turn-indicator").textContent = isMyTurn
-    ? "🟢 ตาของคุณ — เลือกจั่วการ์ด!"
-    : `ตาของ: ${state.players[activeId].name}`;
+    ? "🟢 ตาของคุณ"
+    : `ตา: ${state.players[activeId].name}`;
 
   renderPeaceTokens(state);
 
@@ -308,54 +313,57 @@ export function renderGame(state, roomId, myId, handlers) {
     const p = state.players[pid];
     const wonder = WONDERS.find((w) => w.id === p.wonderId);
     const wonderName = WONDER_TH[p.wonderId] || p.wonderName;
-    const svgIcon = WONDER_SVG[p.wonderId] || "";
     const topHandCard = state.decks[p.seat]?.[0];
     const pod = document.createElement("div");
     pod.className = `seat-pod ${pid === activeId ? "active-turn" : ""} ${pid === myId ? "me" : ""}`;
     pod.dataset.pid = pid;
 
-    const tilesHtml = (wonder?.stages || [])
+    const stackHtml = (wonder?.stages || [])
       .map((s, idx) => {
         const built = idx < p.stagesBuilt;
         return `
-          <div class="wonder-tile ${built ? "built" : ""}" title="ขั้น ${idx + 1}: ${s.count} ${s.type === "same" ? "เหมือนกัน" : "ต่างกัน"} (+${s.vp} แต้ม)">
-            <span class="wonder-tile-vp">${s.vp}</span>
-            <span class="wonder-tile-badge">${stageEffectBadge(s.effect)}</span>
+          <div class="wonder-tier ${built ? "built" : ""}" title="${stageConditionSign(s)} • +${s.vp}">
+            <span class="tier-cond">${stageConditionSign(s)}</span>
+            <span class="tier-vp">${s.vp}</span>
+            <span class="tier-badge">${stageEffectBadge(s.effect)}</span>
           </div>
         `;
       })
       .join("");
 
+    const shieldsTotal = p.redCards.reduce((sum, c) => sum + (c.shields || 0), 0);
+
     pod.innerHTML = `
-      <div class="seat-top">
-        <div class="seat-mini-svg">${svgIcon}</div>
-        <div style="min-width:0;flex:1;">
-          <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}${pid === myId ? " (คุณ)" : ""}</div>
-          <div style="font-size:0.75rem;color:var(--gold);">${wonderName} • ${p.stagesBuilt}/5 ขั้น</div>
+      <div class="seat-header">
+        <div style="min-width:0;">
+          <div class="seat-name">${p.name}${pid === myId ? " ★" : ""}</div>
+          <div class="seat-wonder-tag">${wonderName} • ${p.stagesBuilt}/5</div>
         </div>
-        <div style="font-size:0.76rem;font-weight:700;">⚔️${p.militaryTokens} 🏆${p.blueVp}</div>
+        <div class="seat-scores">⚔️${p.militaryTokens} 🏆${p.blueVp}</div>
       </div>
-      <div class="wonder-tile-track">${tilesHtml}</div>
-      <div class="seat-hand-row">
-        <span style="color:var(--muted);">ไพ่บนมือ:</span>
-        <span class="hand-preview-chip ${topHandCard?.color || ""}">${formatCardShort(topHandCard)}</span>
+
+      <div class="wonder-stack">${stackHtml}</div>
+
+      <div class="sign-strip">
+        <div class="sign-icons">
+          <span class="sign-chip grey" title="ทรัพยากร">⚙️${p.resources.length}</span>
+          <span class="sign-chip yellow" title="เหรียญ">🪙${p.coins}</span>
+          <span class="sign-chip green" title="วิทยาการ">🔬${p.science.length}</span>
+          <span class="sign-chip red" title="โล่">🛡️${shieldsTotal}</span>
+        </div>
+        <span class="mini-hand-card ${topHandCard?.color || ""}" title="ไพ่บนมือ">${formatCardSign(topHandCard)}</span>
       </div>
-      <div class="seat-meta-row">
-        <span>${state.catOwnerId === pid ? "🐈 ถือแมว" : ""}</span>
-        <span>คลิกดูรายละเอียด</span>
-      </div>
-      <div class="tableau">
-        <span class="pill grey">ทรัพยากร: ${p.resources.length}</span>
-        <span class="pill yellow">เหรียญ: ${p.coins}</span>
-        <span class="pill green">วิทยาการ: ${p.science.length}</span>
-        <span class="pill red">ทหาร: ${p.redCards.length}</span>
-        ${p.progressTokens
-          .map((t) => {
-            const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name };
-            return `<span class="progress-pill-mini">${th.icon} ${th.name}</span>`;
-          })
-          .join("")}
-      </div>
+
+      ${
+        p.progressTokens.length > 0
+          ? `<div class="progress-mini-row">${p.progressTokens
+              .map((t) => {
+                const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name };
+                return `<span class="progress-pill-mini">${th.icon}</span>`;
+              })
+              .join("")}</div>`
+          : ""
+      }
     `;
 
     pod.onclick = () => {
