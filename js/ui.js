@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=16";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=17";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=16";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=16";
+} from "./i18n.js?v=17";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=17";
 
 let inspectedPlayerId = null;
 
@@ -160,12 +160,10 @@ function countResources(player) {
 
 function renderSideDock(player, topHandCard, isMe) {
   const res = countResources(player);
-  const soldiers = (player.redCards || [])
-    .map((c) => `🛡️${c.shields || 1}${"📯".repeat(c.horns || 0)}`)
-    .join("");
+  const soldiers = player.redCards || [];
 
-  const soldierHtml = (player.redCards || []).length
-    ? (player.redCards || [])
+  const soldierHtml = soldiers.length
+    ? soldiers
         .map((c) => `<span class="soldier-card-mini">🛡️${c.shields || 1}${"📯".repeat(c.horns || 0)}</span>`)
         .join("")
     : `<span class="dock-empty">ไม่มี</span>`;
@@ -196,7 +194,7 @@ function renderSideDock(player, topHandCard, isMe) {
         <div class="material-chip coin" style="grid-column: span 2;" title="เหรียญ"><span>🪙</span><span>${player.coins}</span></div>
       </div>
 
-      <div class="dock-section-title">การ์ดทหาร ${soldiers ? `(${player.redCards.length})` : ""}</div>
+      <div class="dock-section-title">การ์ดทหาร ${soldiers.length ? `(${soldiers.length})` : ""}</div>
       <div class="soldier-strip">${soldierHtml}</div>
 
       <div class="dock-section-title">ความก้าวหน้า</div>
@@ -307,8 +305,8 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
 
 function positionSeatsAroundTable(gridEl, count) {
   const clusters = Array.from(gridEl.querySelectorAll(".seat-cluster"));
-  const radiusX = count <= 2 ? 490 : count <= 4 ? 610 : 665;
-  const radiusY = count <= 2 ? 270 : count <= 4 ? 425 : 460;
+  const radiusX = count <= 2 ? 460 : count <= 4 ? 545 : 595;
+  const radiusY = count <= 2 ? 260 : count <= 4 ? 405 : 435;
 
   clusters.forEach((cluster, idx) => {
     const angle = Math.PI / 2 + (idx / count) * Math.PI * 2;
