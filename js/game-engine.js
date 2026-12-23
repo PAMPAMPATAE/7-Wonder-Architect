@@ -5,24 +5,58 @@ import {
   shuffle,
   buildDeck
 } from "./constants.js";
+import { WONDER_TH } from "./i18n.js";
 
-export function createInitialGameState(playerOrder, playerNames) {
-  const wonders = shuffle(WONDERS).slice(0, playerOrder.length);
+export function createInitialDraftState(playerOrder, playerNames) {
+  const picks = {};
+  playerOrder.forEach((id) => {
+    picks[id] = null;
+  });
+
+  return {
+    phase: "draft",
+    playerOrder,
+    playerNames,
+    availableWonderIds: WONDERS.map((w) => w.id),
+    picks
+  };
+}
+
+export function canFinalizeDraft(draftState) {
+  if (!draftState || draftState.phase !== "draft") return false;
+  return draftState.playerOrder.every((pid) => Boolean(draftState.picks?.[pid]));
+}
+
+export function createInitialGameState(playerOrder, playerNames, selectedWonderByPlayer = null) {
+  const allWonders = shuffle(WONDERS);
+  const usedIds = new Set();
+
+  const chosenWonders = playerOrder.map((id, idx) => {
+    const requestedId = selectedWonderByPlayer?.[id];
+    const match = requestedId && !usedIds.has(requestedId)
+      ? WONDERS.find((w) => w.id === requestedId)
+      : null;
+    const wonder = match || allWonders.find((w) => !usedIds.has(w.id)) || WONDERS[idx % WONDERS.length];
+    usedIds.add(wonder.id);
+    return wonder;
+  });
+
   const progressDeck = shuffle(PROGRESS_TOKENS);
   const progressVisible = progressDeck.splice(0, 3);
   const conflictMax = CONFLICT_TOKENS_BY_PLAYERS[playerOrder.length] || 3;
 
   const players = {};
-  const decks = {}; // decks[i] sits between player i and player (i+1)%n
+  const decks = {};
 
   playerOrder.forEach((id, idx) => {
     decks[idx] = buildDeck(25);
+    const wonder = chosenWonders[idx];
     players[id] = {
       id,
       name: playerNames[id],
       seat: idx,
-      wonderId: wonders[idx].id,
-      wonderName: wonders[idx].name,
+      wonderId: wonder.id,
+      wonderName: wonder.name,
       stagesBuilt: 0,
       resources: [],
       coins: 0,
@@ -50,7 +84,7 @@ export function createInitialGameState(playerOrder, playerNames) {
     pendingProgressPickerId: null,
     winnerIds: [],
     finalScores: null,
-    log: ["Game started! Choose a card from Left, Center, or Right deck."]
+    log: ["เริ่มเกมแล้ว! เลือกการ์ดจากกองซ้าย กองกลาง หรือกองขวา"]
   };
 }
 
@@ -76,10 +110,9 @@ export function canBuildStage(player, stage) {
   if (stage.type === "same") {
     const maxSame = Object.values(counts).reduce((m, v) => Math.max(m, v), 0);
     return maxSame + coinPower >= stage.count;
-  } else {
-    const distinct = Object.keys(counts).length;
-    return distinct + coinPower >= stage.count;
   }
+  const distinct = Object.keys(counts).length;
+  return distinct + coinPower >= stage.count;
 }
 
 function consumeResourcesForStage(player, stage) {
@@ -118,7 +151,6 @@ function checkScienceSet(player) {
   player.science.forEach((s) => (counts[s] = (counts[s] || 0) + 1));
   const pair = Object.entries(counts).find(([, c]) => c >= 2);
   if (pair) {
-    // Discard 2 identical
     for (let i = 0; i < 2; i++) player.science.splice(player.science.indexOf(pair[0]), 1);
     return true;
   }
@@ -142,7 +174,7 @@ function totalShields(player) {
 
 function resolveBattle(state) {
   const n = state.playerOrder.length;
-  const logs = ["⚔️ BATTLE RESOLVED!"];
+  const logs = ["⚔️ สรุปผลการรบ!"];
 
   state.playerOrder.forEach((pid, i) => {
     const p = state.players[pid];
@@ -154,7 +186,7 @@ function resolveBattle(state) {
       if (s > os) {
         const gain = (s >= os * 2 || (os === 0 && s >= 2)) ? 2 : 1;
         p.militaryTokens += gain;
-        logs.push(`${p.name} wins ${gain} Military Token(s) (${s} vs ${os})`);
+        logs.push(`${p.name} ชนะ ได้โทเคนทหาร ${gain} อัน (${s} vs ${os})`);
       }
     } else {
       const left = state.players[state.playerOrder[(i + 1) % n]];
@@ -164,12 +196,11 @@ function resolveBattle(state) {
       if (s > totalShields(right)) gain++;
       if (gain > 0) {
         p.militaryTokens += gain;
-        logs.push(`${p.name} wins ${gain} Military Token(s)`);
+        logs.push(`${p.name} ชนะ ได้โทเคนทหาร ${gain} อัน`);
       }
     }
   });
 
-  // Discard red cards with horns
   state.playerOrder.forEach((pid) => {
     state.players[pid].redCards = state.players[pid].redCards.filter((c) => c.horns === 0);
   });
@@ -189,7 +220,8 @@ export function applyCardChoice(state, playerId, source) {
   if (source === "right" && next.decks[right].length > 0) card = next.decks[right].shift();
   if (!card) return next;
 
-  next.log.unshift(`${player.name} drew ${card.color.toUpperCase()} card from ${source}.`);
+  const sourceLabel = source === "center" ? "กองกลาง" : source === "left" ? "กองซ้าย" : "กองขวา";
+  next.log.unshift(`${player.name} จั่วการ์ด ${card.color.toUpperCase()} จาก${sourceLabel}`);
 
   if (card.color === "grey") player.resources.push(card.resource);
   if (card.color === "yellow") player.coins += 1;
@@ -208,19 +240,18 @@ export function applyCardChoice(state, playerId, source) {
     }
   }
 
-  // Check Wonder Stage Construction
   const wonder = WONDERS.find((w) => w.id === player.wonderId);
+  const wonderLabel = WONDER_TH[wonder.id] || wonder.name;
   const nextStage = wonder.stages[player.stagesBuilt];
   if (nextStage && canBuildStage(player, nextStage)) {
     consumeResourcesForStage(player, nextStage);
     player.stagesBuilt += 1;
-    next.log.unshift(`🏛️ ${player.name} built ${wonder.name} Stage ${player.stagesBuilt}!`);
+    next.log.unshift(`🏛️ ${player.name} สร้าง${wonderLabel} ขั้นที่ ${player.stagesBuilt} สำเร็จ!`);
   }
 
-  // Check Science Progress Token
   if (checkScienceSet(player) && (next.progressVisible.length > 0 || next.progressDeck.length > 0)) {
     next.pendingProgressPickerId = playerId;
-    next.log.unshift(`🔬 ${player.name} earned a Progress Token!`);
+    next.log.unshift(`🔬 ${player.name} ได้รับสิทธิ์เลือกโทเคนความก้าวหน้า!`);
     return next;
   }
 
@@ -242,7 +273,7 @@ export function pickProgressToken(state, playerId, tokenIndex) {
   }
   if (chosen) {
     player.progressTokens.push(chosen);
-    next.log.unshift(`${player.name} claimed Progress Token: ${chosen.name}.`);
+    next.log.unshift(`${player.name} เลือกโทเคนความก้าวหน้า: ${chosen.name}`);
   }
   next.pendingProgressPickerId = null;
   return finishTurn(next);
@@ -253,7 +284,6 @@ function finishTurn(state) {
     resolveBattle(state);
   }
 
-  // Check End of Game (someone built 5 stages)
   const finished = state.playerOrder.some((pid) => state.players[pid].stagesBuilt >= 5);
   if (finished) {
     state.phase = "gameover";
@@ -276,7 +306,7 @@ function finishTurn(state) {
     state.finalScores = scores;
     const maxVp = Math.max(...Object.values(scores).map((s) => s.vp));
     state.winnerIds = Object.keys(scores).filter((id) => scores[id].vp === maxVp);
-    state.log.unshift("🏁 GAME OVER! Final scores calculated.");
+    state.log.unshift("🏁 จบเกม! สรุปคะแนนสุดท้ายแล้ว");
     return state;
   }
 
