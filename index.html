@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>7 Wonders Architects — ออนไลน์</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -105,6 +105,14 @@
     <div id="modal-content" class="modal-box"></div>
   </div>
 
+  <script>
+    window.addEventListener("error", (e) => {
+      const box = document.getElementById("lobby-error") || document.body;
+      const loc = e && e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "";
+      box.textContent = "ERROR: " + (e && e.message ? e.message : "Script failed to load") + loc;
+      box.style.color = "#f87171";
+    }, true);
+  </script>
   <script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
