@@ -6,15 +6,15 @@ import {
   startGameInRoom,
   pushGameState,
   subscribeToRoom
-} from "./network.js?v=5";
+} from "./network.js?v=8";
 import {
   createInitialDraftState,
   createInitialGameState,
   canFinalizeDraft,
   applyCardChoice,
   pickProgressToken
-} from "./game-engine.js?v=5";
-import { renderLobby, renderDraft, renderGame } from "./ui.js?v=7";
+} from "./game-engine.js?v=8";
+import { renderLobby, renderDraft, renderGame } from "./ui.js?v=8";
 
 let currentRoomId = null;
 let myPlayerId = null;
@@ -161,7 +161,6 @@ function attachRoom(roomId, playerId) {
           }
         );
 
-        // Auto-start once all players have picked, triggered by host
         if (
           room.hostId === myPlayerId &&
           canFinalizeDraft(room.draftState) &&
