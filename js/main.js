@@ -6,20 +6,26 @@ import {
   startGameInRoom,
   pushGameState,
   subscribeToRoom
-} from "./network.js?v=3";
+} from "./network.js?v=5";
 import {
   createInitialDraftState,
   createInitialGameState,
+  canFinalizeDraft,
   applyCardChoice,
   pickProgressToken
-} from "./game-engine.js?v=3";
-import { renderLobby, renderDraft, renderGame } from "./ui.js?v=3";
+} from "./game-engine.js?v=5";
+import { renderLobby, renderDraft, renderGame } from "./ui.js?v=5";
 
 let currentRoomId = null;
 let myPlayerId = null;
 let latestRoom = null;
 let unsubscribeRoom = null;
+
+// Local pass-and-play state
+let localDraftRoom = null;
+let localDraftPickerIndex = 0;
 let localState = null;
+let autoStartingRoomId = null;
 
 function setError(msg) {
   const el = document.getElementById("lobby-error");
@@ -38,6 +44,61 @@ function setLobbyBusy(busy) {
   if (btnCreate) btnCreate.disabled = busy;
   if (btnJoin) btnJoin.disabled = busy;
   if (btnLocal) btnLocal.disabled = busy;
+}
+
+function renderLocalDraft() {
+  const activePickerId = localDraftRoom.draftState.playerOrder[localDraftPickerIndex];
+  const activePickerName = localDraftRoom.draftState.playerNames[activePickerId];
+
+  renderDraft(
+    localDraftRoom,
+    "LOCAL",
+    activePickerId,
+    async (wonderId) => {
+      setDraftError("");
+      const draft = localDraftRoom.draftState;
+      const picks = { ...draft.picks };
+
+      const taken = Object.values(picks).includes(wonderId);
+      if (taken) {
+        setDraftError("สิ่งมหัศจรรย์นี้ถูกเลือกไปแล้ว");
+        return;
+      }
+
+      picks[activePickerId] = wonderId;
+      localDraftRoom = {
+        ...localDraftRoom,
+        draftState: { ...draft, picks }
+      };
+
+      const nextUnpickedIdx = draft.playerOrder.findIndex((pid) => !picks[pid]);
+      if (nextUnpickedIdx !== -1) {
+        localDraftPickerIndex = nextUnpickedIdx;
+        renderLocalDraft();
+      } else {
+        localState = createInitialGameState(
+          draft.playerOrder,
+          draft.playerNames,
+          picks
+        );
+        renderLocalGame();
+      }
+    },
+    async () => {
+      const draft = localDraftRoom.draftState;
+      localState = createInitialGameState(
+        draft.playerOrder,
+        draft.playerNames,
+        draft.picks
+      );
+      renderLocalGame();
+    }
+  );
+
+  const statusEl = document.getElementById("draft-status");
+  if (statusEl && !canFinalizeDraft(localDraftRoom.draftState)) {
+    statusEl.textContent = `${statusEl.textContent} — ตอนนี้ถึงตาเลือกของ: ${activePickerName}`;
+  }
 }
 
 function renderLocalGame() {
@@ -63,6 +124,7 @@ function attachRoom(roomId, playerId) {
 
   currentRoomId = roomId;
   myPlayerId = playerId;
+  autoStartingRoomId = null;
 
   unsubscribeRoom = subscribeToRoom(
     roomId,
@@ -98,6 +160,25 @@ function attachRoom(roomId, playerId) {
             }
           }
         );
+
+        // Auto-start once all players have picked, triggered by host
+        if (
+          room.hostId === myPlayerId &&
+          canFinalizeDraft(room.draftState) &&
+          autoStartingRoomId !== roomId
+        ) {
+          autoStartingRoomId = roomId;
+          const draft = room.draftState;
+          const initialGameState = createInitialGameState(
+            draft.playerOrder,
+            draft.playerNames,
+            draft.picks
+          );
+          startGameInRoom(roomId, initialGameState).catch((e) => {
+            autoStartingRoomId = null;
+            setDraftError(e?.message || "เริ่มเกมอัตโนมัติไม่สำเร็จ");
+          });
+        }
       } else if (room.status === "playing" && room.gameState) {
         renderGame(room.gameState, roomId, myPlayerId, {
           onDraw: async (source) => {
@@ -173,8 +254,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const p1Name = document.getElementById("player-name").value.trim() || "ผู้เล่น 1";
     const ids = ["local_1", "local_2"];
     const names = { local_1: p1Name, local_2: "ผู้เล่น 2" };
-    localState = createInitialGameState(ids, names);
-    renderLocalGame();
+    const draftState = createInitialDraftState(ids, names);
+
+    localDraftRoom = {
+      hostId: "local_1",
+      status: "draft",
+      members: {
+        local_1: { name: names.local_1 },
+        local_2: { name: names.local_2 }
+      },
+      draftState
+    };
+    localDraftPickerIndex = 0;
+    renderLocalDraft();
   });
 
   document.getElementById("btn-start")?.addEventListener("click", async () => {
