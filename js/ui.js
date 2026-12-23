@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=15";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=16";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=15";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=15";
+} from "./i18n.js?v=16";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=16";
 
 let inspectedPlayerId = null;
 
@@ -22,16 +22,6 @@ function formatCard(card, hidden = false) {
   if (card.color === "green") return `🔬<br>${card.symbol.toUpperCase()}`;
   if (card.color === "red") return `🛡️ ${card.shields}<br>${"📯".repeat(card.horns)}`;
   return card.color;
-}
-
-function formatCardSign(card) {
-  if (!card) return "—";
-  if (card.color === "grey") return `${RESOURCE_ICON[card.resource] || "⚙️"}`;
-  if (card.color === "yellow") return "🪙";
-  if (card.color === "blue") return `🏆${card.vp}${card.cat ? "🐈" : ""}`;
-  if (card.color === "green") return "🔬";
-  if (card.color === "red") return `🛡️${card.shields}`;
-  return "•";
 }
 
 function stageEffectBadge(effect) {
@@ -52,7 +42,6 @@ function trapezoidPath(xTopL, xTopR, xBotL, xBotR, yTop, yBot) {
 }
 
 function getWonderSlots(wonderId) {
-  // 5 silhouette-shaped slots ordered from bottom (0) to top (4)
   switch (wonderId) {
     case "giza":
       return [
@@ -158,6 +147,64 @@ function renderWonderMonumentSvg(wonder, player) {
   `;
 }
 
+function countResources(player) {
+  const counts = { wood: 0, brick: 0, stone: 0, paper: 0, glass: 0 };
+  (player.resources || []).forEach((r) => {
+    const key = typeof r === "string" ? r : r?.resource || r?.type;
+    if (key && Object.prototype.hasOwnProperty.call(counts, key)) {
+      counts[key] += 1;
+    }
+  });
+  return counts;
+}
+
+function renderSideDock(player, topHandCard, isMe) {
+  const res = countResources(player);
+  const soldiers = (player.redCards || [])
+    .map((c) => `🛡️${c.shields || 1}${"📯".repeat(c.horns || 0)}`)
+    .join("");
+
+  const soldierHtml = (player.redCards || []).length
+    ? (player.redCards || [])
+        .map((c) => `<span class="soldier-card-mini">🛡️${c.shields || 1}${"📯".repeat(c.horns || 0)}</span>`)
+        .join("")
+    : `<span class="dock-empty">ไม่มี</span>`;
+
+  const progressHtml = (player.progressTokens || []).length
+    ? (player.progressTokens || [])
+        .map((t) => {
+          const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name };
+          return `<span class="progress-token-mini">${th.icon} ${th.name}</span>`;
+        })
+        .join("")
+    : `<span class="dock-empty">ไม่มี</span>`;
+
+  const handClass = isMe ? (topHandCard?.color || "") : "card-back";
+  const handContent = isMe ? formatCard(topHandCard, false) : `❓ คว่ำอยู่`;
+
+  return `
+    <aside class="seat-side-dock" aria-label="ข้อมูลการ์ดและทรัพยากรของ ${player.name}">
+      <div class="dock-section-title">ไพ่บนมือ</div>
+      <div class="full-hand-card ${handClass}">${handContent}</div>
+
+      <div class="dock-section-title">ทรัพยากร</div>
+      <div class="material-grid">
+        <div class="material-chip" title="ไม้"><span>🪵</span><span>${res.wood}</span></div>
+        <div class="material-chip" title="อิฐ"><span>🧱</span><span>${res.brick}</span></div>
+        <div class="material-chip" title="หิน"><span>🪨</span><span>${res.stone}</span></div>
+        <div class="material-chip" title="กระดาษ/แก้ว"><span>📜</span><span>${res.paper + res.glass}</span></div>
+        <div class="material-chip coin" style="grid-column: span 2;" title="เหรียญ"><span>🪙</span><span>${player.coins}</span></div>
+      </div>
+
+      <div class="dock-section-title">การ์ดทหาร ${soldiers ? `(${player.redCards.length})` : ""}</div>
+      <div class="soldier-strip">${soldierHtml}</div>
+
+      <div class="dock-section-title">ความก้าวหน้า</div>
+      <div class="progress-strip">${progressHtml}</div>
+    </aside>
+  `;
+}
+
 export function renderLobby(room, roomId, myId) {
   document.getElementById("lobby-view").classList.remove("hidden");
   document.getElementById("draft-view").classList.add("hidden");
@@ -259,16 +306,16 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
 }
 
 function positionSeatsAroundTable(gridEl, count) {
-  const pods = Array.from(gridEl.querySelectorAll(".seat-pod"));
-  const radiusX = count <= 2 ? 460 : count <= 4 ? 545 : 595;
-  const radiusY = count <= 2 ? 260 : count <= 4 ? 405 : 435;
+  const clusters = Array.from(gridEl.querySelectorAll(".seat-cluster"));
+  const radiusX = count <= 2 ? 490 : count <= 4 ? 610 : 665;
+  const radiusY = count <= 2 ? 270 : count <= 4 ? 425 : 460;
 
-  pods.forEach((pod, idx) => {
+  clusters.forEach((cluster, idx) => {
     const angle = Math.PI / 2 + (idx / count) * Math.PI * 2;
     const x = Math.round(Math.cos(angle) * radiusX);
     const y = Math.round(Math.sin(angle) * radiusY);
-    pod.style.setProperty("--x", `${x}px`);
-    pod.style.setProperty("--y", `${y}px`);
+    cluster.style.setProperty("--x", `${x}px`);
+    cluster.style.setProperty("--y", `${y}px`);
   });
 }
 
@@ -301,17 +348,17 @@ function updateCatTokenPosition(state, gridEl) {
   const ownerName = state.players[ownerId].name;
   if (homeLabel) homeLabel.textContent = `🐈 ${ownerName}`;
 
-  const pod = gridEl?.querySelector(`.seat-pod[data-pid="${ownerId}"]`);
-  if (!pod || window.innerWidth <= 1120) {
+  const cluster = gridEl?.querySelector(`.seat-cluster[data-pid="${ownerId}"]`);
+  if (!cluster || window.innerWidth <= 1120) {
     token.style.left = "50%";
     token.style.top = "calc(50% - 175px)";
     return;
   }
 
   const stageRect = stage.getBoundingClientRect();
-  const podRect = pod.getBoundingClientRect();
-  const targetX = podRect.right - stage.scrollLeft - stageRect.left - 14;
-  const targetY = podRect.top - stage.scrollTop - stageRect.top + 14;
+  const rect = cluster.getBoundingClientRect();
+  const targetX = rect.right - stage.scrollLeft - stageRect.left - 14;
+  const targetY = rect.top - stage.scrollTop - stageRect.top + 14;
 
   token.style.left = `${Math.round(targetX)}px`;
   token.style.top = `${Math.round(targetY)}px`;
@@ -425,51 +472,32 @@ export function renderGame(state, roomId, myId, handlers) {
     const wonder = WONDERS.find((w) => w.id === p.wonderId);
     const wonderName = WONDER_TH[p.wonderId] || p.wonderName;
     const topHandCard = state.decks[p.seat]?.[0];
-    const pod = document.createElement("div");
-    pod.className = `seat-pod ${pid === activeId ? "active-turn" : ""} ${pid === myId ? "me" : ""}`;
-    pod.dataset.pid = pid;
+    const isMe = pid === myId;
 
-    const shieldsTotal = p.redCards.reduce((sum, c) => sum + (c.shields || 0), 0);
+    const cluster = document.createElement("div");
+    cluster.className = `seat-cluster ${pid === activeId ? "active-turn" : ""} ${isMe ? "me" : ""}`;
+    cluster.dataset.pid = pid;
 
-    pod.innerHTML = `
-      <div class="seat-header">
-        <div style="min-width:0;">
-          <div class="seat-name">${p.name}${pid === myId ? " ★" : ""}</div>
-          <div class="seat-wonder-tag">${wonderName} • ${p.stagesBuilt}/5</div>
+    cluster.innerHTML = `
+      <div class="seat-pod">
+        <div class="seat-header">
+          <div style="min-width:0;">
+            <div class="seat-name">${p.name}${isMe ? " ★" : ""}</div>
+            <div class="seat-wonder-tag">${wonderName} • ${p.stagesBuilt}/5</div>
+          </div>
+          <div class="seat-scores">⚔️${p.militaryTokens} 🏆${p.blueVp}</div>
         </div>
-        <div class="seat-scores">⚔️${p.militaryTokens} 🏆${p.blueVp}</div>
+        ${renderWonderMonumentSvg(wonder, p)}
       </div>
-
-      ${renderWonderMonumentSvg(wonder, p)}
-
-      <div class="sign-strip">
-        <div class="sign-icons">
-          <span class="sign-chip grey" title="ทรัพยากร">⚙️${p.resources.length}</span>
-          <span class="sign-chip yellow" title="เหรียญ">🪙${p.coins}</span>
-          <span class="sign-chip green" title="วิทยาการ">🔬${p.science.length}</span>
-          <span class="sign-chip red" title="โล่">🛡️${shieldsTotal}</span>
-        </div>
-        <span class="mini-hand-card ${topHandCard?.color || ""}" title="ไพ่บนมือ">${formatCardSign(topHandCard)}</span>
-      </div>
-
-      ${
-        p.progressTokens.length > 0
-          ? `<div class="progress-mini-row">${p.progressTokens
-              .map((t) => {
-                const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name };
-                return `<span class="progress-pill-mini">${th.icon}</span>`;
-              })
-              .join("")}</div>`
-          : ""
-      }
+      ${renderSideDock(p, topHandCard, isMe)}
     `;
 
-    pod.onclick = () => {
+    cluster.querySelector(".seat-pod").onclick = () => {
       inspectedPlayerId = inspectedPlayerId === pid ? null : pid;
       renderPlayerInspector(state);
     };
 
-    grid.appendChild(pod);
+    grid.appendChild(cluster);
   });
 
   positionSeatsAroundTable(grid, orderedIds.length);
