@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=10";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=11";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=10";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=10";
+} from "./i18n.js?v=11";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=11";
 
 let inspectedPlayerId = null;
 
@@ -168,6 +168,39 @@ function renderPeaceTokens(state) {
   }).join("");
 }
 
+function updateCatTokenPosition(state, gridEl) {
+  const token = document.getElementById("cat-token");
+  const stage = document.querySelector(".table-stage");
+  const homeLabel = document.getElementById("cat-home-slot");
+  if (!token || !stage) return;
+
+  const ownerId = state.catOwnerId;
+  if (!ownerId || !state.players[ownerId]) {
+    token.style.left = "50%";
+    token.style.top = "calc(50% - 175px)";
+    if (homeLabel) homeLabel.textContent = "โทเคนแมว: อยู่กองกลาง";
+    return;
+  }
+
+  const ownerName = state.players[ownerId].name;
+  if (homeLabel) homeLabel.textContent = `โทเคนแมว: อยู่ที่ ${ownerName}`;
+
+  const pod = gridEl?.querySelector(`.seat-pod[data-pid="${ownerId}"]`);
+  if (!pod || window.innerWidth <= 1120) {
+    token.style.left = "50%";
+    token.style.top = "calc(50% - 175px)";
+    return;
+  }
+
+  const stageRect = stage.getBoundingClientRect();
+  const podRect = pod.getBoundingClientRect();
+  const targetX = podRect.right - stage.scrollLeft - stageRect.left - 14;
+  const targetY = podRect.top - stage.scrollTop - stageRect.top + 14;
+
+  token.style.left = `${Math.round(targetX)}px`;
+  token.style.top = `${Math.round(targetY)}px`;
+}
+
 function renderPlayerInspector(state) {
   const panel = document.getElementById("player-inspector");
   if (!panel) return;
@@ -231,10 +264,6 @@ export function renderGame(state, roomId, myId, handlers) {
   document.getElementById("turn-indicator").textContent = isMyTurn
     ? "🟢 ตาของคุณ — เลือกจั่วการ์ด!"
     : `ตาของ: ${state.players[activeId].name}`;
-  document.getElementById("conflict-tracker").textContent =
-    `ความขัดแย้ง ${state.conflictFlipped} / ${state.conflictMax}`;
-  document.getElementById("cat-owner").textContent =
-    `🐈 แมว: ${state.catOwnerId ? state.players[state.catOwnerId].name : "ยังไม่มี"}`;
 
   renderPeaceTokens(state);
 
@@ -258,8 +287,11 @@ export function renderGame(state, roomId, myId, handlers) {
   const pool = document.getElementById("progress-pool");
   pool.innerHTML = state.progressVisible
     .map((t) => {
-      const th = PROGRESS_TH[t.id];
-      return `<span class="token-chip" title="${th?.desc || t.desc}">🔬 ${th?.name || t.name}</span>`;
+      const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name, desc: t.desc };
+      return `<div class="progress-disc" title="${th.name}: ${th.desc}">
+        <span class="progress-disc-icon">${th.icon}</span>
+        <span class="progress-disc-label">${th.name}</span>
+      </div>`;
     })
     .join("");
 
@@ -280,6 +312,7 @@ export function renderGame(state, roomId, myId, handlers) {
     const topHandCard = state.decks[p.seat]?.[0];
     const pod = document.createElement("div");
     pod.className = `seat-pod ${pid === activeId ? "active-turn" : ""} ${pid === myId ? "me" : ""}`;
+    pod.dataset.pid = pid;
 
     const tilesHtml = (wonder?.stages || [])
       .map((s, idx) => {
@@ -317,7 +350,10 @@ export function renderGame(state, roomId, myId, handlers) {
         <span class="pill green">วิทยาการ: ${p.science.length}</span>
         <span class="pill red">ทหาร: ${p.redCards.length}</span>
         ${p.progressTokens
-          .map((t) => `<span class="pill green">🔬 ${PROGRESS_TH[t.id]?.name || t.name}</span>`)
+          .map((t) => {
+            const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name };
+            return `<span class="progress-pill-mini">${th.icon} ${th.name}</span>`;
+          })
           .join("")}
       </div>
     `;
@@ -331,6 +367,7 @@ export function renderGame(state, roomId, myId, handlers) {
   });
 
   positionSeatsAroundTable(grid, orderedIds.length);
+  updateCatTokenPosition(state, grid);
   renderPlayerInspector(state);
 
   document.getElementById("game-log").innerHTML = state.log
@@ -345,10 +382,10 @@ export function renderGame(state, roomId, myId, handlers) {
     box.innerHTML = `<h3>🔬 เลือกโทเคนความก้าวหน้า</h3><div class="modal-actions"></div>`;
     const actions = box.querySelector(".modal-actions");
     state.progressVisible.forEach((t, idx) => {
-      const th = PROGRESS_TH[t.id];
+      const th = PROGRESS_TH[t.id] || { icon: "🔬", name: t.name, desc: t.desc };
       const b = document.createElement("button");
-      b.className = "btn primary";
-      b.textContent = `${th?.name || t.name} — ${th?.desc || t.desc}`;
+      b.className = "btn primary modal-progress-btn";
+      b.innerHTML = `<span style="font-size:1.3rem;">${th.icon}</span><span><strong>${th.name}</strong> — ${th.desc}</span>`;
       b.onclick = () => handlers.onPickProgress(idx);
       actions.appendChild(b);
     });
