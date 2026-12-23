@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>7 Wonders Architects — ออนไลน์</title>
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=8" />
 </head>
 <body>
   <header class="topbar">
@@ -62,37 +62,41 @@
 
   <!-- GAME VIEW -->
   <main id="game-view" class="hidden">
-    <section class="table-center">
-      <div class="status-bar">
-        <span id="turn-indicator"></span>
-        <span id="conflict-tracker"></span>
-        <span id="cat-owner"></span>
-      </div>
-
-      <div class="center-row">
-        <div class="deck-area">
-          <div class="card-slot" id="slot-left">
-            <span class="slot-label">กองซ้าย</span>
-            <button id="btn-draw-left" class="card-btn"></button>
-          </div>
-          <div class="card-slot" id="slot-center">
-            <span class="slot-label">กองกลาง</span>
-            <button id="btn-draw-center" class="card-btn card-back"></button>
-          </div>
-          <div class="card-slot" id="slot-right">
-            <span class="slot-label">กองขวา</span>
-            <button id="btn-draw-right" class="card-btn"></button>
-          </div>
+    <div class="table-stage">
+      <section class="table-center">
+        <div class="status-bar">
+          <span id="turn-indicator"></span>
+          <span id="conflict-tracker"></span>
+          <span id="cat-owner"></span>
         </div>
 
-        <div class="progress-area">
-          <h4>โทเคนความก้าวหน้า</h4>
-          <div id="progress-pool" class="token-row"></div>
-        </div>
-      </div>
-    </section>
+        <div class="center-row">
+          <div class="deck-area">
+            <div class="card-slot" id="slot-left">
+              <span class="slot-label">กองซ้าย</span>
+              <button id="btn-draw-left" class="card-btn"></button>
+            </div>
+            <div class="card-slot" id="slot-center">
+              <span class="slot-label">กองกลาง</span>
+              <button id="btn-draw-center" class="card-btn card-back"></button>
+            </div>
+            <div class="card-slot" id="slot-right">
+              <span class="slot-label">กองขวา</span>
+              <button id="btn-draw-right" class="card-btn"></button>
+            </div>
+          </div>
 
-    <section id="players-grid" class="players-grid"></section>
+          <div class="progress-area">
+            <h4>โทเคนความก้าวหน้า</h4>
+            <div id="progress-pool" class="token-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="players-grid" class="table-ring"></section>
+    </div>
+
+    <section id="player-inspector" class="inspector-panel hidden"></section>
 
     <section class="log-panel">
       <h4>บันทึกการเล่น</h4>
@@ -106,13 +110,27 @@
   </div>
 
   <script>
+    function showFatal(msg) {
+      const box = document.getElementById("lobby-error");
+      if (box) {
+        box.textContent = msg;
+        box.style.color = "#f87171";
+      }
+    }
     window.addEventListener("error", (e) => {
-      const box = document.getElementById("lobby-error") || document.body;
-      const loc = e && e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "";
-      box.textContent = "ERROR: " + (e && e.message ? e.message : "Script failed to load") + loc;
-      box.style.color = "#f87171";
+      const targetSrc = e.target && (e.target.src || e.target.href);
+      if (targetSrc) {
+        showFatal("FAILED TO LOAD: " + targetSrc);
+        return;
+      }
+      const file = e.filename ? e.filename.split("/").pop() : "module";
+      showFatal("ERROR: " + (e.message || "Script error") + " (" + file + ":" + e.lineno + ")");
     }, true);
+    window.addEventListener("unhandledrejection", (e) => {
+      const reason = e.reason && (e.reason.message || String(e.reason));
+      showFatal("PROMISE ERROR: " + reason);
+    });
   </script>
-  <script type="module" src="js/main.js?v=7"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>
