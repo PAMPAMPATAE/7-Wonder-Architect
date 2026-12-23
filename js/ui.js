@@ -1,12 +1,16 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js";
-import { getDeckIndicesForSeat } from "./game-engine.js";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=3";
+import { WONDER_TH, RESOURCE_TH, PROGRESS_TH } from "./i18n.js?v=3";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=3";
 
 function formatCard(card, hidden = false) {
-  if (!card) return "Empty";
-  if (hidden) return "❓ Face Down";
-  if (card.color === "grey") return `${RESOURCE_ICON[card.resource] || "⚙️"}<br>${card.resource.toUpperCase()}`;
-  if (card.color === "yellow") return `🪙<br>WILD COIN`;
-  if (card.color === "blue") return `🏆 ${card.vp} VP${card.cat ? "<br>🐈 Cat" : ""}`;
+  if (!card) return "ว่าง";
+  if (hidden) return "❓ คว่ำอยู่";
+  if (card.color === "grey") {
+    const label = RESOURCE_TH[card.resource] || card.resource;
+    return `${RESOURCE_ICON[card.resource] || "⚙️"}<br>${label}`;
+  }
+  if (card.color === "yellow") return `🪙<br>เหรียญอิสระ`;
+  if (card.color === "blue") return `🏆 ${card.vp} คะแนน${card.cat ? "<br>🐈 แมว" : ""}`;
   if (card.color === "green") return `🔬<br>${card.symbol.toUpperCase()}`;
   if (card.color === "red") return `🛡️ ${card.shields}<br>${"📯".repeat(card.horns)}`;
   return card.color;
@@ -14,6 +18,7 @@ function formatCard(card, hidden = false) {
 
 export function renderLobby(room, roomId, myId) {
   document.getElementById("lobby-view").classList.remove("hidden");
+  document.getElementById("draft-view").classList.add("hidden");
   document.getElementById("game-view").classList.add("hidden");
   document.getElementById("room-badge").classList.add("hidden");
 
@@ -30,7 +35,7 @@ export function renderLobby(room, roomId, myId) {
   const members = Object.entries(room.members || {});
   members.forEach(([id, m]) => {
     const li = document.createElement("li");
-    li.textContent = `${m.name}${id === room.hostId ? " (Host)" : ""}${id === myId ? " — You" : ""}`;
+    li.textContent = `${m.name}${id === room.hostId ? " (หัวหน้าห้อง)" : ""}${id === myId ? " — คุณ" : ""}`;
     list.appendChild(li);
   });
 
@@ -42,12 +47,78 @@ export function renderLobby(room, roomId, myId) {
   }
 }
 
+export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
+  document.getElementById("lobby-view").classList.add("hidden");
+  document.getElementById("draft-view").classList.remove("hidden");
+  document.getElementById("game-view").classList.add("hidden");
+
+  const badge = document.getElementById("room-badge");
+  badge.textContent = `ห้อง: ${roomId}`;
+  badge.classList.remove("hidden");
+
+  const draft = room.draftState;
+  const picks = draft.picks || {};
+  const myPick = picks[myId] || null;
+  const pickedCount = draft.playerOrder.filter((pid) => Boolean(picks[pid])).length;
+
+  document.getElementById("draft-status").textContent =
+    `เลือกแล้ว ${pickedCount} / ${draft.playerOrder.length} คน — ${
+      myPick ? `คุณเลือก ${WONDER_TH[myPick] || myPick} แล้ว` : "กรุณาเลือกสิ่งมหัศจรรย์ (เลือกได้เพียง 1 แห่ง)"
+    }`;
+
+  const grid = document.getElementById("wonder-draft-grid");
+  grid.innerHTML = "";
+
+  WONDERS.forEach((wonder) => {
+    const ownerEntry = Object.entries(picks).find(([, wId]) => wId === wonder.id);
+    const ownerId = ownerEntry?.[0] || null;
+    const isMine = ownerId === myId;
+    const isTaken = Boolean(ownerId);
+
+    const card = document.createElement("div");
+    card.className = `wonder-pick-card ${isMine ? "picked-me" : isTaken ? "picked-other" : ""}`;
+
+    const ownerName = ownerId ? draft.playerNames?.[ownerId] || room.members?.[ownerId]?.name || "ผู้เล่น" : null;
+    const totalVp = wonder.stages.reduce((sum, s) => sum + s.vp, 0);
+
+    card.innerHTML = `
+      <div>
+        <div class="wonder-pick-title">🏛️ ${WONDER_TH[wonder.id] || wonder.name}</div>
+        <div class="wonder-pick-meta">5 ขั้น • คะแนนรวมจากสิ่งมหัศจรรย์ ${totalVp} แต้ม</div>
+      </div>
+      <div>
+        ${
+          ownerId
+            ? `<div class="wonder-picked-by">${isMine ? "✓ คุณเลือกแล้ว" : `ถูกเลือกโดย: ${ownerName}`}</div>`
+            : `<button class="btn primary" ${myPick ? "disabled" : ""}>เลือกแห่งนี้</button>`
+        }
+      </div>
+    `;
+
+    const btn = card.querySelector("button");
+    if (btn && !myPick && !isTaken) {
+      btn.onclick = () => onClaimWonder(wonder.id);
+    }
+
+    grid.appendChild(card);
+  });
+
+  const hostBtn = document.getElementById("btn-host-proceed");
+  if (room.hostId === myId && canFinalizeDraft(draft)) {
+    hostBtn.classList.remove("hidden");
+    hostBtn.onclick = onHostProceed;
+  } else {
+    hostBtn.classList.add("hidden");
+  }
+}
+
 export function renderGame(state, roomId, myId, handlers) {
   document.getElementById("lobby-view").classList.add("hidden");
+  document.getElementById("draft-view").classList.add("hidden");
   document.getElementById("game-view").classList.remove("hidden");
 
   const badge = document.getElementById("room-badge");
-  badge.textContent = `Room: ${roomId}`;
+  badge.textContent = `ห้อง: ${roomId}`;
   badge.classList.remove("hidden");
 
   const activeId = state.playerOrder[state.turnIndex];
@@ -57,14 +128,13 @@ export function renderGame(state, roomId, myId, handlers) {
   const { left, right } = getDeckIndicesForSeat(myPlayer.seat, n);
 
   document.getElementById("turn-indicator").textContent = isMyTurn
-    ? "🟢 YOUR TURN — Pick a card!"
-    : `Turn: ${state.players[activeId].name}`;
+    ? "🟢 ตาของคุณ — เลือกจั่วการ์ด!"
+    : `ตาของ: ${state.players[activeId].name}`;
   document.getElementById("conflict-tracker").textContent =
-    `⚔️ Conflicts: ${state.conflictFlipped} / ${state.conflictMax}`;
+    `⚔️ ความขัดแย้ง: ${state.conflictFlipped} / ${state.conflictMax}`;
   document.getElementById("cat-owner").textContent =
-    `🐈 Cat: ${state.catOwnerId ? state.players[state.catOwnerId].name : "Unclaimed"}`;
+    `🐈 แมว: ${state.catOwnerId ? state.players[state.catOwnerId].name : "ยังไม่มีผู้ครอบครอง"}`;
 
-  // Deck buttons
   const leftCard = state.decks[left]?.[0];
   const rightCard = state.decks[right]?.[0];
   const centerCard = state.centerDeck?.[0];
@@ -82,18 +152,20 @@ export function renderGame(state, roomId, myId, handlers) {
   setBtn("btn-draw-center", centerCard, !canPeekCenter, isMyTurn, () => handlers.onDraw("center"));
   setBtn("btn-draw-right", rightCard, false, isMyTurn, () => handlers.onDraw("right"));
 
-  // Progress pool
   const pool = document.getElementById("progress-pool");
   pool.innerHTML = state.progressVisible
-    .map((t) => `<span class="token-chip" title="${t.desc}">🔬 ${t.name}</span>`)
+    .map((t) => {
+      const th = PROGRESS_TH[t.id];
+      return `<span class="token-chip" title="${th?.desc || t.desc}">🔬 ${th?.name || t.name}</span>`;
+    })
     .join("");
 
-  // Player boards
   const grid = document.getElementById("players-grid");
   grid.innerHTML = "";
   state.playerOrder.forEach((pid) => {
     const p = state.players[pid];
     const wonder = WONDERS.find((w) => w.id === p.wonderId);
+    const wonderName = WONDER_TH[p.wonderId] || p.wonderName;
     const card = document.createElement("div");
     card.className = `player-card ${pid === activeId ? "active-turn" : ""} ${pid === myId ? "me" : ""}`;
 
@@ -101,46 +173,47 @@ export function renderGame(state, roomId, myId, handlers) {
       .map((s, idx) => {
         const built = idx < p.stagesBuilt;
         return `<div class="stage ${built ? "built" : ""}">
-          <span>Stage ${idx + 1}: ${s.count} ${s.type === "same" ? "Identical" : "Different"}</span>
-          <span>${s.vp} VP</span>
+          <span>ขั้น ${idx + 1}: ${s.count} ${s.type === "same" ? "เหมือนกัน" : "ต่างกัน"}</span>
+          <span>${s.vp} คะแนน</span>
         </div>`;
       })
       .join("");
 
     card.innerHTML = `
       <div class="player-header">
-        <strong>${p.name} (${wonder.name})</strong>
+        <strong>${p.name} (${wonderName})</strong>
         <span>⚔️ ${p.militaryTokens} | 🏆 ${p.blueVp}</span>
       </div>
       <div class="wonder-stages">${stagesHtml}</div>
       <div class="tableau">
-        <span class="pill grey">Res: ${p.resources.length}</span>
-        <span class="pill yellow">Coins: ${p.coins}</span>
-        <span class="pill green">Sci: ${p.science.length}</span>
-        <span class="pill red">Red: ${p.redCards.length}</span>
-        ${p.progressTokens.map((t) => `<span class="pill green">🔬 ${t.name}</span>`).join("")}
+        <span class="pill grey">ทรัพยากร: ${p.resources.length}</span>
+        <span class="pill yellow">เหรียญ: ${p.coins}</span>
+        <span class="pill green">วิทยาการ: ${p.science.length}</span>
+        <span class="pill red">ทหาร: ${p.redCards.length}</span>
+        ${p.progressTokens
+          .map((t) => `<span class="pill green">🔬 ${PROGRESS_TH[t.id]?.name || t.name}</span>`)
+          .join("")}
       </div>
     `;
     grid.appendChild(card);
   });
 
-  // Log
   document.getElementById("game-log").innerHTML = state.log
     .slice(0, 12)
     .map((l) => `<div>• ${l}</div>`)
     .join("");
 
-  // Modals (Progress token picker or Game Over)
   const overlay = document.getElementById("modal-overlay");
   const box = document.getElementById("modal-content");
   if (state.pendingProgressPickerId === myId) {
     overlay.classList.remove("hidden");
-    box.innerHTML = `<h3>🔬 Choose a Progress Token</h3><div class="modal-actions"></div>`;
+    box.innerHTML = `<h3>🔬 เลือกโทเคนความก้าวหน้า</h3><div class="modal-actions"></div>`;
     const actions = box.querySelector(".modal-actions");
     state.progressVisible.forEach((t, idx) => {
+      const th = PROGRESS_TH[t.id];
       const b = document.createElement("button");
       b.className = "btn primary";
-      b.textContent = `${t.name} — ${t.desc}`;
+      b.textContent = `${th?.name || t.name} — ${th?.desc || t.desc}`;
       b.onclick = () => handlers.onPickProgress(idx);
       actions.appendChild(b);
     });
@@ -148,9 +221,9 @@ export function renderGame(state, roomId, myId, handlers) {
     overlay.classList.remove("hidden");
     const rows = Object.values(state.finalScores)
       .sort((a, b) => b.vp - a.vp)
-      .map((s) => `<div><strong>${s.name}</strong>: ${s.vp} VP (${s.stages} stages)</div>`)
+      .map((s) => `<div><strong>${s.name}</strong>: ${s.vp} คะแนน (สร้าง ${s.stages} ขั้น)</div>`)
       .join("");
-    box.innerHTML = `<h3>🏁 Final Scores</h3>${rows}`;
+    box.innerHTML = `<h3>🏁 สรุปคะแนนสุดท้าย</h3>${rows}`;
   } else {
     overlay.classList.add("hidden");
   }
