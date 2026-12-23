@@ -5,7 +5,7 @@ import {
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=6";
+} from "./i18n.js?v=7";
 import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=6";
 
 function formatCard(card, hidden = false) {
