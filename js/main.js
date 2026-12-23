@@ -14,7 +14,7 @@ import {
   applyCardChoice,
   pickProgressToken
 } from "./game-engine.js?v=5";
-import { renderLobby, renderDraft, renderGame } from "./ui.js?v=5";
+import { renderLobby, renderDraft, renderGame } from "./ui.js?v=6";
 
 let currentRoomId = null;
 let myPlayerId = null;
