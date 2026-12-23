@@ -1,6 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=3";
-import { WONDER_TH, RESOURCE_TH, PROGRESS_TH } from "./i18n.js?v=3";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=3";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=6";
+import {
+  WONDER_TH,
+  WONDER_ABILITY_TH,
+  WONDER_SVG,
+  RESOURCE_TH,
+  PROGRESS_TH
+} from "./i18n.js?v=6";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=6";
 
 function formatCard(card, hidden = false) {
   if (!card) return "ว่าง";
@@ -80,11 +86,15 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
 
     const ownerName = ownerId ? draft.playerNames?.[ownerId] || room.members?.[ownerId]?.name || "ผู้เล่น" : null;
     const totalVp = wonder.stages.reduce((sum, s) => sum + s.vp, 0);
+    const svgIcon = WONDER_SVG[wonder.id] || "";
+    const abilityText = WONDER_ABILITY_TH[wonder.id] || "ความสามารถพิเศษประจำสิ่งมหัศจรรย์";
 
     card.innerHTML = `
       <div>
+        <div class="wonder-shape-box">${svgIcon}</div>
         <div class="wonder-pick-title">🏛️ ${WONDER_TH[wonder.id] || wonder.name}</div>
-        <div class="wonder-pick-meta">5 ขั้น • คะแนนรวมจากสิ่งมหัศจรรย์ ${totalVp} แต้ม</div>
+        <div class="wonder-pick-meta">5 ขั้น • คะแนนรวม ${totalVp} แต้ม</div>
+        <div class="wonder-pick-ability">${abilityText}</div>
       </div>
       <div>
         ${
