@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>7 Wonders Architects — ออนไลน์</title>
-  <link rel="stylesheet" href="css/styles.css?v=8" />
+  <link rel="stylesheet" href="css/styles.css?v=9" />
 </head>
 <body>
   <header class="topbar">
@@ -28,8 +28,19 @@
         <button id="btn-create" class="btn primary">สร้างห้อง</button>
         <button id="btn-join" class="btn secondary">เข้าห้อง</button>
       </div>
+      <div class="form-row" style="margin-top:16px;">
+        <label for="bot-count">จำลองผู้เล่นในเครื่อง (รวมคุณ + บอท AI)</label>
+        <select id="bot-count">
+          <option value="2">2 คน (คุณ + บอท 1)</option>
+          <option value="3">3 คน (คุณ + บอท 2)</option>
+          <option value="4" selected>4 คน (คุณ + บอท 3)</option>
+          <option value="5">5 คน (คุณ + บอท 4)</option>
+          <option value="6">6 คน (คุณ + บอท 5)</option>
+          <option value="7">7 คน (คุณ + บอท 6)</option>
+        </select>
+      </div>
       <div class="btn-group">
-        <button id="btn-local" class="btn secondary">เล่นในเครื่อง (2 คนผลัดกันเล่น)</button>
+        <button id="btn-local" class="btn secondary">เริ่มโหมดจำลอง / เล่นกับบอท AI</button>
       </div>
       <p id="lobby-error" class="error-text"></p>
     </div>
@@ -131,6 +142,6 @@
       showFatal("PROMISE ERROR: " + reason);
     });
   </script>
-  <script type="module" src="js/main.js?v=8"></script>
+  <script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>
