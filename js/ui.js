@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=8";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=9";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=8";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=8";
+} from "./i18n.js?v=9";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=9";
 
 let inspectedPlayerId = null;
 
@@ -126,8 +126,8 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
 
 function positionSeatsAroundTable(gridEl, count) {
   const pods = Array.from(gridEl.querySelectorAll(".seat-pod"));
-  const radiusX = count <= 3 ? 340 : count <= 5 ? 420 : 460;
-  const radiusY = count <= 3 ? 235 : 285;
+  const radiusX = count <= 2 ? 430 : count <= 4 ? 510 : 560;
+  const radiusY = count <= 2 ? 250 : count <= 4 ? 380 : 410;
 
   pods.forEach((pod, idx) => {
     const angle = Math.PI / 2 + (idx / count) * Math.PI * 2;
@@ -137,7 +137,6 @@ function positionSeatsAroundTable(gridEl, count) {
     pod.style.setProperty("--y", `${y}px`);
   });
 }
-
 function renderPlayerInspector(state) {
   const panel = document.getElementById("player-inspector");
   if (!panel) return;
