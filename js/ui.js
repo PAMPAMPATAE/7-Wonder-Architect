@@ -1,12 +1,14 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=6";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=8";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=7";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=6";
+} from "./i18n.js?v=8";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=8";
+
+let inspectedPlayerId = null;
 
 function formatCard(card, hidden = false) {
   if (!card) return "ว่าง";
@@ -122,6 +124,65 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
   }
 }
 
+function positionSeatsAroundTable(gridEl, count) {
+  const pods = Array.from(gridEl.querySelectorAll(".seat-pod"));
+  const radiusX = count <= 3 ? 340 : count <= 5 ? 420 : 460;
+  const radiusY = count <= 3 ? 235 : 285;
+
+  pods.forEach((pod, idx) => {
+    const angle = Math.PI / 2 + (idx / count) * Math.PI * 2;
+    const x = Math.round(Math.cos(angle) * radiusX);
+    const y = Math.round(Math.sin(angle) * radiusY);
+    pod.style.setProperty("--x", `${x}px`);
+    pod.style.setProperty("--y", `${y}px`);
+  });
+}
+
+function renderPlayerInspector(state) {
+  const panel = document.getElementById("player-inspector");
+  if (!panel) return;
+
+  if (!inspectedPlayerId || !state.players[inspectedPlayerId]) {
+    panel.classList.add("hidden");
+    return;
+  }
+
+  const p = state.players[inspectedPlayerId];
+  const wonder = WONDERS.find((w) => w.id === p.wonderId);
+  const wonderName = WONDER_TH[p.wonderId] || p.wonderName;
+
+  panel.classList.remove("hidden");
+  panel.innerHTML = `
+    <div class="player-header">
+      <strong>รายละเอียดผู้เล่น: ${p.name} — ${wonderName}</strong>
+      <button id="btn-close-inspector" class="btn secondary" style="flex:0 0 auto;padding:4px 10px;">ปิด</button>
+    </div>
+    <div class="wonder-stages">
+      ${wonder.stages
+        .map((s, idx) => {
+          const built = idx < p.stagesBuilt;
+          return `<div class="stage ${built ? "built" : ""}">
+            <span>ขั้น ${idx + 1}: ${s.count} ${s.type === "same" ? "เหมือนกัน" : "ต่างกัน"}</span>
+            <span>${built ? "สร้างแล้ว • " : ""}${s.vp} คะแนน</span>
+          </div>`;
+        })
+        .join("")}
+    </div>
+    <div class="tableau" style="margin-top:8px;">
+      <span class="pill grey">ทรัพยากร: ${p.resources.map((r) => RESOURCE_TH[r] || r).join(", ") || "-"}</span>
+      <span class="pill yellow">เหรียญ: ${p.coins}</span>
+      <span class="pill green">วิทยาการ: ${p.science.join(", ") || "-"}</span>
+      <span class="pill red">โล่การ์ดแดงรวม: ${p.redCards.reduce((a, c) => a + (c.shields || 0), 0)}</span>
+      <span class="pill blue">คะแนนการ์ดน้ำเงิน: ${p.blueVp}</span>
+    </div>
+  `;
+
+  document.getElementById("btn-close-inspector")?.addEventListener("click", () => {
+    inspectedPlayerId = null;
+    panel.classList.add("hidden");
+  });
+}
+
 export function renderGame(state, roomId, myId, handlers) {
   document.getElementById("lobby-view").classList.add("hidden");
   document.getElementById("draft-view").classList.add("hidden");
@@ -133,7 +194,7 @@ export function renderGame(state, roomId, myId, handlers) {
 
   const activeId = state.playerOrder[state.turnIndex];
   const isMyTurn = activeId === myId && !state.pendingProgressPickerId && state.phase === "playing";
-  const myPlayer = state.players[myId];
+  const myPlayer = state.players[myId] || state.players[activeId];
   const n = state.playerOrder.length;
   const { left, right } = getDeckIndicesForSeat(myPlayer.seat, n);
 
@@ -170,31 +231,40 @@ export function renderGame(state, roomId, myId, handlers) {
     })
     .join("");
 
+  const startIdx = Math.max(0, state.playerOrder.indexOf(myPlayer.id));
+  const orderedIds = [
+    ...state.playerOrder.slice(startIdx),
+    ...state.playerOrder.slice(0, startIdx)
+  ];
+
   const grid = document.getElementById("players-grid");
   grid.innerHTML = "";
-  state.playerOrder.forEach((pid) => {
+
+  orderedIds.forEach((pid) => {
     const p = state.players[pid];
-    const wonder = WONDERS.find((w) => w.id === p.wonderId);
     const wonderName = WONDER_TH[p.wonderId] || p.wonderName;
-    const card = document.createElement("div");
-    card.className = `player-card ${pid === activeId ? "active-turn" : ""} ${pid === myId ? "me" : ""}`;
+    const svgIcon = WONDER_SVG[p.wonderId] || "";
+    const pod = document.createElement("div");
+    pod.className = `seat-pod ${pid === activeId ? "active-turn" : ""} ${pid === myId ? "me" : ""}`;
 
-    const stagesHtml = wonder.stages
-      .map((s, idx) => {
-        const built = idx < p.stagesBuilt;
-        return `<div class="stage ${built ? "built" : ""}">
-          <span>ขั้น ${idx + 1}: ${s.count} ${s.type === "same" ? "เหมือนกัน" : "ต่างกัน"}</span>
-          <span>${s.vp} คะแนน</span>
-        </div>`;
-      })
-      .join("");
+    const pipsHtml = Array.from({ length: 5 }, (_, i) =>
+      `<div class="seat-stage-pip ${i < p.stagesBuilt ? "built" : ""}"></div>`
+    ).join("");
 
-    card.innerHTML = `
-      <div class="player-header">
-        <strong>${p.name} (${wonderName})</strong>
-        <span>⚔️ ${p.militaryTokens} | 🏆 ${p.blueVp}</span>
+    pod.innerHTML = `
+      <div class="seat-top">
+        <div class="seat-mini-svg">${svgIcon}</div>
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}${pid === myId ? " (คุณ)" : ""}</div>
+          <div style="font-size:0.75rem;color:var(--gold);">${wonderName} • ${p.stagesBuilt}/5 ขั้น</div>
+        </div>
+        <div style="font-size:0.78rem;font-weight:700;">⚔️${p.militaryTokens} 🏆${p.blueVp}</div>
       </div>
-      <div class="wonder-stages">${stagesHtml}</div>
+      <div class="seat-stages-bar">${pipsHtml}</div>
+      <div class="seat-meta-row">
+        <span>${state.catOwnerId === pid ? "🐈 ถือแมว" : ""}</span>
+        <span>คลิกเพื่อดูรายละเอียด</span>
+      </div>
       <div class="tableau">
         <span class="pill grey">ทรัพยากร: ${p.resources.length}</span>
         <span class="pill yellow">เหรียญ: ${p.coins}</span>
@@ -205,8 +275,17 @@ export function renderGame(state, roomId, myId, handlers) {
           .join("")}
       </div>
     `;
-    grid.appendChild(card);
+
+    pod.onclick = () => {
+      inspectedPlayerId = inspectedPlayerId === pid ? null : pid;
+      renderPlayerInspector(state);
+    };
+
+    grid.appendChild(pod);
   });
+
+  positionSeatsAroundTable(grid, orderedIds.length);
+  renderPlayerInspector(state);
 
   document.getElementById("game-log").innerHTML = state.log
     .slice(0, 12)
