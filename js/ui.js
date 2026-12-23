@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=12";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=13";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=12";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=12";
+} from "./i18n.js?v=13";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=13";
 
 let inspectedPlayerId = null;
 
@@ -45,6 +45,116 @@ function stageEffectBadge(effect) {
 function stageConditionSign(stage) {
   const op = stage.type === "same" ? "=" : "≠";
   return `${stage.count}${op}`;
+}
+
+function tierGeometry(wonderId) {
+  // 5 tiers ordered from bottom (index 0) to top (index 4)
+  const layouts = {
+    alexandria: [
+      { x: 38, y: 156, w: 184, h: 30 },
+      { x: 58, y: 124, w: 144, h: 28 },
+      { x: 76, y: 94,  w: 108, h: 26 },
+      { x: 92, y: 66,  w: 76,  h: 24 },
+      { x: 104, y: 34, w: 52,  h: 28 }
+    ],
+    giza: [
+      { x: 24, y: 156, w: 212, h: 30 },
+      { x: 46, y: 125, w: 168, h: 28 },
+      { x: 68, y: 95,  w: 124, h: 27 },
+      { x: 88, y: 66,  w: 84,  h: 26 },
+      { x: 106, y: 36, w: 48,  h: 26 }
+    ],
+    babylon: [
+      { x: 22, y: 158, w: 216, h: 28 },
+      { x: 42, y: 128, w: 176, h: 26 },
+      { x: 62, y: 99,  w: 136, h: 25 },
+      { x: 82, y: 71,  w: 96,  h: 24 },
+      { x: 98, y: 42,  w: 64,  h: 24 }
+    ],
+    ephesus: [
+      { x: 20, y: 158, w: 220, h: 28 },
+      { x: 30, y: 129, w: 200, h: 26 },
+      { x: 40, y: 101, w: 180, h: 25 },
+      { x: 50, y: 73,  w: 160, h: 25 },
+      { x: 34, y: 36,  w: 192, h: 32 }
+    ],
+    rhodes: [
+      { x: 24, y: 156, w: 84,  h: 30 },
+      { x: 152, y: 156, w: 84, h: 30 },
+      { x: 64, y: 112, w: 132, h: 34 },
+      { x: 84, y: 74,  w: 92,  h: 30 },
+      { x: 98, y: 36,  w: 64,  h: 32 }
+    ],
+    olympia: [
+      { x: 26, y: 158, w: 208, h: 28 },
+      { x: 38, y: 129, w: 184, h: 26 },
+      { x: 52, y: 100, w: 156, h: 26 },
+      { x: 66, y: 71,  w: 128, h: 26 },
+      { x: 84, y: 36,  w: 92,  h: 30 }
+    ],
+    halicarnassus: [
+      { x: 24, y: 158, w: 212, h: 28 },
+      { x: 36, y: 129, w: 188, h: 26 },
+      { x: 52, y: 100, w: 156, h: 26 },
+      { x: 68, y: 71,  w: 124, h: 26 },
+      { x: 82, y: 34,  w: 96,  h: 32 }
+    ]
+  };
+  return layouts[wonderId] || layouts.giza;
+}
+
+function renderWonderMonumentSvg(wonder, player) {
+  const tiers = tierGeometry(wonder?.id);
+  const stages = wonder?.stages || [];
+
+  const scaffoldLines = `
+    <line x1="60" y1="186" x2="108" y2="34" stroke="#57534e" stroke-width="2" stroke-dasharray="4 3" />
+    <line x1="200" y1="186" x2="152" y2="34" stroke="#57534e" stroke-width="2" stroke-dasharray="4 3" />
+    <line x1="130" y1="186" x2="130" y2="24" stroke="#44403c" stroke-width="1.5" stroke-dasharray="3 4" />
+  `;
+
+  const tierMarkup = stages
+    .map((s, idx) => {
+      const box = tiers[idx] || tiers[tiers.length - 1];
+      const built = idx < player.stagesBuilt;
+      const cond = stageConditionSign(s);
+      const badge = stageEffectBadge(s.effect);
+      const fill = built ? "#eab308" : "#292524";
+      const stroke = built ? "#fef08a" : "#78716c";
+      const dash = built ? "" : `stroke-dasharray="5 3"`;
+      const cx = box.x + box.w / 2;
+      const cy = box.y + box.h / 2 + 4;
+
+      return `
+        <g class="wonder-tier-svg ${built ? "built" : ""}">
+          <rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="6"
+                fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash} />
+          <text x="${box.x + 8}" y="${cy}" class="tier-text-cond">${cond}</text>
+          <text x="${cx}" y="${cy}" text-anchor="middle" class="tier-text-vp">${s.vp}</text>
+          <text x="${box.x + box.w - 22}" y="${cy}" class="tier-text-badge">${badge}</text>
+        </g>
+      `;
+    })
+    .join("");
+
+  const crown =
+    wonder?.id === "alexandria"
+      ? `<polygon points="130,10 116,34 144,34" fill="#fde047" stroke="#fef08a" stroke-width="1.5" />`
+      : wonder?.id === "ephesus"
+      ? `<polygon points="130,12 24,36 236,36" fill="#ca8a04" stroke="#fef08a" stroke-width="1.5" />`
+      : wonder?.id === "giza"
+      ? `<polygon points="130,14 106,36 154,36" fill="#fde047" stroke="#fef08a" stroke-width="1.5" />`
+      : `<circle cx="130" cy="20" r="8" fill="#fde047" opacity="0.85" />`;
+
+  return `
+    <div class="wonder-monument-frame">
+      <svg viewBox="0 0 260 196" class="wonder-monument-svg" aria-label="${WONDER_TH[wonder?.id] || wonder?.name}">
+        ${scaffoldLines}
+        ${crown}
+        ${tierMarkup}
+      </svg>
+    </div>
+  `;
 }
 
 export function renderLobby(room, roomId, myId) {
@@ -318,19 +428,6 @@ export function renderGame(state, roomId, myId, handlers) {
     pod.className = `seat-pod ${pid === activeId ? "active-turn" : ""} ${pid === myId ? "me" : ""}`;
     pod.dataset.pid = pid;
 
-    const stackHtml = (wonder?.stages || [])
-      .map((s, idx) => {
-        const built = idx < p.stagesBuilt;
-        return `
-          <div class="wonder-tier ${built ? "built" : ""}" title="${stageConditionSign(s)} • +${s.vp}">
-            <span class="tier-cond">${stageConditionSign(s)}</span>
-            <span class="tier-vp">${s.vp}</span>
-            <span class="tier-badge">${stageEffectBadge(s.effect)}</span>
-          </div>
-        `;
-      })
-      .join("");
-
     const shieldsTotal = p.redCards.reduce((sum, c) => sum + (c.shields || 0), 0);
 
     pod.innerHTML = `
@@ -342,7 +439,7 @@ export function renderGame(state, roomId, myId, handlers) {
         <div class="seat-scores">⚔️${p.militaryTokens} 🏆${p.blueVp}</div>
       </div>
 
-      <div class="wonder-stack">${stackHtml}</div>
+      ${renderWonderMonumentSvg(wonder, p)}
 
       <div class="sign-strip">
         <div class="sign-icons">
