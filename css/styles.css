@@ -193,27 +193,25 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   position: relative;
   width: 100%;
   height: 100%;
-  min-width: 1620px;
+  min-width: 1520px;
   min-height: 1170px;
   z-index: 1;
   pointer-events: none;
 }
 
-/* Seat cluster: Wonder Pod + Side Card/Inventory Dock */
+/* Keep Wonder pod at the exact original seat center */
 .seat-cluster {
   position: absolute;
   left: calc(50% + var(--x, 0px));
   top: calc(50% + var(--y, 0px));
   transform: translate(-50%, -50%);
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
+  width: 292px;
   pointer-events: auto;
   z-index: 2;
 }
 
 .seat-pod {
-  width: 274px;
+  width: 100%;
   cursor: pointer;
   background: #231f1d;
   border-radius: 16px;
@@ -226,8 +224,12 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .seat-cluster.active-turn .seat-pod { border-color: var(--gold); box-shadow: 0 0 20px rgba(234, 179, 8, 0.42); }
 .seat-cluster.me .seat-pod { background: #2d261f; }
 
+/* Float the in-hand cards & inventory dock beside the pod without moving it */
 .seat-side-dock {
-  width: 138px;
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 0;
+  width: 146px;
   background: #1c1917;
   border: 1.5px solid #44403c;
   border-radius: 14px;
@@ -236,6 +238,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   flex-direction: column;
   gap: 7px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  z-index: 3;
 }
 
 .dock-section-title {
@@ -268,7 +271,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   border-color: var(--gold);
 }
 
-/* Material breakdown (wood, brick, stone, paper, glass, coins) */
+/* Material breakdown (wood, brick, stone, paper/glass, coins) */
 .material-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -430,6 +433,6 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   .table-center, .edge-deck { position: static; transform: none; width: 100%; }
   .edge-deck { flex-direction: row; justify-content: center; }
   .table-ring { position: static; min-width: 0; min-height: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
-  .seat-cluster { position: static; transform: none; flex-direction: column; }
-  .seat-pod, .seat-side-dock { width: 100%; }
+  .seat-cluster { position: static; transform: none; width: 100%; }
+  .seat-side-dock { position: static; width: 100%; margin-top: 8px; }
 }
