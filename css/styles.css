@@ -95,7 +95,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .table-stage {
   position: relative;
   width: 100%;
-  height: 1140px;
+  height: 1160px;
   padding: 24px;
   background:
     radial-gradient(circle at center, rgba(234, 179, 8, 0.08) 0%, rgba(28, 25, 23, 0.98) 72%),
@@ -194,7 +194,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   width: 100%;
   height: 100%;
   min-width: 1420px;
-  min-height: 1090px;
+  min-height: 1110px;
   z-index: 1;
   pointer-events: none;
 }
@@ -205,7 +205,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   left: calc(50% + var(--x, 0px));
   top: calc(50% + var(--y, 0px));
   transform: translate(-50%, -50%);
-  width: 292px;
+  width: 298px;
   pointer-events: auto;
   cursor: pointer;
   background: #231f1d;
@@ -237,9 +237,9 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .seat-wonder-tag { font-size: 0.74rem; color: var(--gold); font-weight: 700; }
 .seat-scores { font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
 
-/* Architectural SVG Monument Frame */
+/* Architectural Monument Frame with Step Plates */
 .wonder-monument-frame {
-  background: radial-gradient(circle at 50% 20%, #2b241d 0%, #14110f 100%);
+  background: radial-gradient(circle at 50% 18%, #34291d 0%, #14110f 100%);
   border: 1px solid #57534e;
   border-radius: 12px;
   padding: 6px;
@@ -247,20 +247,22 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 }
 .wonder-monument-svg {
   width: 100%;
-  height: 192px;
+  height: 204px;
   display: block;
+}
+.wonder-arch-bg {
+  opacity: 0.92;
 }
 .wonder-tier-svg {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
 }
 .wonder-tier-svg.built {
-  transform: scaleY(1.02);
-  filter: drop-shadow(0 0 6px rgba(234, 179, 8, 0.45));
+  filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.55));
 }
-.tier-text-cond { fill: #d6d3d1; font-size: 11px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, monospace; }
-.tier-text-vp { fill: #fef08a; font-size: 12px; font-weight: 900; }
+.tier-text-cond { fill: #e7e5e4; font-size: 11px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, monospace; }
+.tier-text-vp { fill: #fde047; font-size: 13px; font-weight: 900; }
 .tier-text-badge { font-size: 12px; }
 .wonder-tier-svg.built .tier-text-cond,
 .wonder-tier-svg.built .tier-text-vp { fill: #1c1917; }
