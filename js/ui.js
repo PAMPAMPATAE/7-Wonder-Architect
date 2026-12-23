@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=14";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=15";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=14";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=14";
+} from "./i18n.js?v=15";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=15";
 
 let inspectedPlayerId = null;
 
@@ -47,185 +47,102 @@ function stageConditionSign(stage) {
   return `${stage.count}${op}`;
 }
 
-function renderArchitectureBackdrop(wonderId) {
-  const stone = "#57534e";
-  const stoneDark = "#3f3a36";
-  const trim = "#a8a29e";
+function trapezoidPath(xTopL, xTopR, xBotL, xBotR, yTop, yBot) {
+  return `M ${xTopL},${yTop} L ${xTopR},${yTop} L ${xBotR},${yBot} L ${xBotL},${yBot} Z`;
+}
 
+function getWonderSlots(wonderId) {
+  // 5 silhouette-shaped slots ordered from bottom (0) to top (4)
   switch (wonderId) {
-    case "ephesus":
-      return `
-        <g class="wonder-arch-bg">
-          <polygon points="130,6 16,38 244,38" fill="#78350f" stroke="#eab308" stroke-width="2" />
-          <rect x="26" y="38" width="208" height="154" fill="#292524" stroke="${stone}" stroke-width="1.5" />
-          <rect x="34" y="42" width="12" height="148" fill="${stoneDark}" />
-          <rect x="68" y="42" width="12" height="148" fill="${stoneDark}" />
-          <rect x="124" y="42" width="12" height="148" fill="${stoneDark}" />
-          <rect x="180" y="42" width="12" height="148" fill="${stoneDark}" />
-          <rect x="214" y="42" width="12" height="148" fill="${stoneDark}" />
-          <rect x="14" y="190" width="232" height="10" rx="2" fill="${trim}" />
-        </g>
-      `;
     case "giza":
-      return `
-        <g class="wonder-arch-bg">
-          <polygon points="130,12 18,194 242,194" fill="#44403c" stroke="#eab308" stroke-width="2" />
-          <line x1="130" y1="12" x2="130" y2="194" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 4" />
-          <line x1="48" y1="146" x2="212" y2="146" stroke="#57534e" stroke-width="1.5" />
-          <line x1="74" y1="104" x2="186" y2="104" stroke="#57534e" stroke-width="1.5" />
-          <rect x="12" y="192" width="236" height="8" rx="2" fill="${trim}" />
-        </g>
-      `;
-    case "babylon":
-      return `
-        <g class="wonder-arch-bg">
-          <rect x="18" y="162" width="224" height="34" fill="#3f3a36" stroke="${stone}" />
-          <rect x="38" y="130" width="184" height="32" fill="#44403c" stroke="${stone}" />
-          <rect x="58" y="98" width="144" height="32" fill="#57534e" stroke="${stone}" />
-          <rect x="78" y="66" width="104" height="32" fill="#44403c" stroke="${stone}" />
-          <rect x="98" y="34" width="64" height="32" fill="#78350f" stroke="#eab308" />
-          <path d="M98,34 L98,24 L108,24 L108,34 M124,34 L124,24 L136,24 L136,34 M152,34 L152,24 L162,24 L162,34"
-                fill="none" stroke="#eab308" stroke-width="2" />
-        </g>
-      `;
+      return [
+        { d: trapezoidPath(46, 214, 24, 236, 168, 200), cx: 130, cy: 188, condX: 40, condY: 188, badgeX: 204, badgeY: 188, stacked: false },
+        { d: trapezoidPath(68, 192, 48, 212, 134, 165), cx: 130, cy: 154, condX: 61, condY: 154, badgeX: 185, badgeY: 154, stacked: false },
+        { d: trapezoidPath(89, 171, 70, 190, 100, 131), cx: 130, cy: 120, condX: 82, condY: 120, badgeX: 164, badgeY: 120, stacked: false },
+        { d: trapezoidPath(110, 150, 91, 169, 68, 97),  cx: 130, cy: 84,  stacked: true, topY: 79, botY: 93 },
+        { d: `M 130,10 L 166,65 L 94,65 Z`,            cx: 130, cy: 48,  stacked: true, topY: 42, botY: 59 }
+      ];
+    case "ephesus":
+      return [
+        { d: trapezoidPath(18, 242, 14, 246, 166, 198), cx: 130, cy: 186, condX: 28, condY: 186, badgeX: 218, badgeY: 186, stacked: false },
+        { d: trapezoidPath(26, 234, 22, 238, 134, 163), cx: 130, cy: 153, condX: 36, condY: 153, badgeX: 210, badgeY: 153, stacked: false },
+        { d: trapezoidPath(34, 226, 30, 230, 102, 131), cx: 130, cy: 121, condX: 44, condY: 121, badgeX: 202, badgeY: 121, stacked: false },
+        { d: trapezoidPath(42, 218, 38, 222, 70, 99),   cx: 130, cy: 89,  condX: 52, condY: 89,  badgeX: 194, badgeY: 89,  stacked: false },
+        { d: `M 130,10 L 244,67 L 16,67 Z`,            cx: 130, cy: 52,  stacked: true, topY: 43, botY: 61 }
+      ];
     case "alexandria":
-      return `
-        <g class="wonder-arch-bg">
-          <polygon points="130,4 114,32 146,32" fill="#fde047" />
-          <rect x="102" y="32" width="56" height="40" fill="#57534e" stroke="${trim}" />
-          <polygon points="94,72 166,72 184,196 76,196" fill="#3f3a36" stroke="${stone}" stroke-width="1.5" />
-          <line x1="114" y1="72" x2="104" y2="196" stroke="#78716c" stroke-width="1.5" />
-          <line x1="146" y1="72" x2="156" y2="196" stroke="#78716c" stroke-width="1.5" />
-          <path d="M18,194 Q130,180 242,194" fill="none" stroke="#38bdf8" stroke-width="3" opacity="0.55" />
-        </g>
-      `;
+      return [
+        { d: trapezoidPath(62, 198, 54, 206, 166, 200), cx: 130, cy: 187, condX: 70, condY: 187, badgeX: 174, badgeY: 187, stacked: false },
+        { d: trapezoidPath(72, 188, 65, 195, 134, 163), cx: 130, cy: 153, condX: 79, condY: 153, badgeX: 166, badgeY: 153, stacked: false },
+        { d: trapezoidPath(82, 178, 76, 184, 102, 131), cx: 130, cy: 121, stacked: true, topY: 114, botY: 127 },
+        { d: trapezoidPath(94, 166, 88, 172, 70, 99),   cx: 130, cy: 89,  stacked: true, topY: 82,  botY: 95 },
+        { d: `M 130,12 L 164,67 L 96,67 Z`,            cx: 130, cy: 51,  stacked: true, topY: 44,  botY: 60 }
+      ];
+    case "babylon":
+      return [
+        { d: trapezoidPath(18, 242, 14, 246, 168, 200), cx: 130, cy: 188, condX: 28, condY: 188, badgeX: 218, badgeY: 188, stacked: false },
+        { d: trapezoidPath(38, 222, 34, 226, 136, 165), cx: 130, cy: 155, condX: 48, condY: 155, badgeX: 198, badgeY: 155, stacked: false },
+        { d: trapezoidPath(58, 202, 54, 206, 104, 133), cx: 130, cy: 123, condX: 68, condY: 123, badgeX: 178, badgeY: 123, stacked: false },
+        { d: trapezoidPath(78, 182, 74, 186, 72, 101),   cx: 130, cy: 91,  stacked: true, topY: 84,  botY: 97 },
+        { d: `M 130,14 L 178,69 L 82,69 Z`,            cx: 130, cy: 53,  stacked: true, topY: 46,  botY: 62 }
+      ];
     case "rhodes":
-      return `
-        <g class="wonder-arch-bg">
-          <rect x="26" y="128" width="44" height="68" fill="#57534e" stroke="${trim}" />
-          <rect x="190" y="128" width="44" height="68" fill="#57534e" stroke="${trim}" />
-          <path d="M48,132 L112,86 L148,86 L212,132" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round" />
-          <circle cx="130" cy="48" r="22" fill="#78350f" stroke="#eab308" stroke-width="2" />
-          <line x1="130" y1="14" x2="130" y2="26" stroke="#fde047" stroke-width="2" />
-          <path d="M14,195 Q130,184 246,195" fill="none" stroke="#38bdf8" stroke-width="3" opacity="0.55" />
-        </g>
-      `;
+      return [
+        { d: trapezoidPath(18, 114, 14, 118, 152, 200), cx: 66,  cy: 180, stacked: true, topY: 168, botY: 186 },
+        { d: trapezoidPath(142, 242, 146, 238, 152, 200), cx: 194, cy: 180, stacked: true, topY: 168, botY: 186 },
+        { d: trapezoidPath(44, 216, 62, 198, 112, 149), cx: 130, cy: 135, condX: 64, condY: 135, badgeX: 180, badgeY: 135, stacked: false },
+        { d: trapezoidPath(72, 188, 86, 174, 76, 109),  cx: 130, cy: 97,  stacked: true, topY: 89,  botY: 104 },
+        { d: `M 130,10 L 184,73 L 76,73 Z`,            cx: 130, cy: 54,  stacked: true, topY: 46,  botY: 64 }
+      ];
     case "olympia":
-      return `
-        <g class="wonder-arch-bg">
-          <polygon points="130,8 28,42 232,42" fill="#78350f" stroke="#eab308" stroke-width="2" />
-          <rect x="36" y="42" width="188" height="150" fill="#292524" stroke="${stone}" />
-          <rect x="46" y="46" width="14" height="144" fill="#57534e" />
-          <rect x="86" y="46" width="14" height="144" fill="#57534e" />
-          <rect x="123" y="46" width="14" height="144" fill="#57534e" />
-          <rect x="160" y="46" width="14" height="144" fill="#57534e" />
-          <rect x="200" y="46" width="14" height="144" fill="#57534e" />
-          <rect x="18" y="190" width="224" height="10" rx="2" fill="${trim}" />
-        </g>
-      `;
+      return [
+        { d: trapezoidPath(22, 238, 18, 242, 166, 198), cx: 130, cy: 186, condX: 32, condY: 186, badgeX: 214, badgeY: 186, stacked: false },
+        { d: trapezoidPath(34, 226, 30, 230, 134, 163), cx: 130, cy: 153, condX: 44, condY: 153, badgeX: 202, badgeY: 153, stacked: false },
+        { d: trapezoidPath(46, 214, 42, 218, 102, 131), cx: 130, cy: 121, condX: 56, condY: 121, badgeX: 190, badgeY: 121, stacked: false },
+        { d: trapezoidPath(58, 202, 54, 206, 70, 99),   cx: 130, cy: 89,  condX: 68, condY: 89,  badgeX: 178, badgeY: 89,  stacked: false },
+        { d: `M 130,10 L 214,67 L 46,67 Z`,            cx: 130, cy: 52,  stacked: true, topY: 43,  botY: 61 }
+      ];
     case "halicarnassus":
     default:
-      return `
-        <g class="wonder-arch-bg">
-          <polygon points="130,4 80,44 180,44" fill="#78350f" stroke="#eab308" stroke-width="2" />
-          <rect x="52" y="44" width="156" height="92" fill="#3f3a36" stroke="${trim}" />
-          <line x1="76" y1="44" x2="76" y2="136" stroke="#a8a29e" stroke-width="4" />
-          <line x1="112" y1="44" x2="112" y2="136" stroke="#a8a29e" stroke-width="4" />
-          <line x1="148" y1="44" x2="148" y2="136" stroke="#a8a29e" stroke-width="4" />
-          <line x1="184" y1="44" x2="184" y2="136" stroke="#a8a29e" stroke-width="4" />
-          <rect x="26" y="136" width="208" height="58" fill="#292524" stroke="${stone}" />
-          <rect x="16" y="192" width="228" height="8" rx="2" fill="${trim}" />
-        </g>
-      `;
+      return [
+        { d: trapezoidPath(20, 240, 16, 244, 166, 198), cx: 130, cy: 186, condX: 30, condY: 186, badgeX: 216, badgeY: 186, stacked: false },
+        { d: trapezoidPath(34, 226, 30, 230, 134, 163), cx: 130, cy: 153, condX: 44, condY: 153, badgeX: 202, badgeY: 153, stacked: false },
+        { d: trapezoidPath(50, 210, 46, 214, 102, 131), cx: 130, cy: 121, condX: 60, condY: 121, badgeX: 186, badgeY: 121, stacked: false },
+        { d: trapezoidPath(66, 194, 62, 198, 70, 99),   cx: 130, cy: 89,  stacked: true, topY: 82,  botY: 95 },
+        { d: `M 130,10 L 200,67 L 60,67 Z`,            cx: 130, cy: 52,  stacked: true, topY: 43,  botY: 61 }
+      ];
   }
 }
 
-function tierPlateGeometry(wonderId) {
-  // 5 board-game step plates from bottom (0) to top (4)
-  const layouts = {
-    ephesus: [
-      { x: 24, y: 162, w: 212, h: 28 },
-      { x: 34, y: 132, w: 192, h: 26 },
-      { x: 44, y: 103, w: 172, h: 26 },
-      { x: 54, y: 74,  w: 152, h: 26 },
-      { x: 38, y: 42,  w: 184, h: 28 }
-    ],
-    giza: [
-      { x: 28, y: 162, w: 204, h: 28 },
-      { x: 48, y: 132, w: 164, h: 26 },
-      { x: 68, y: 103, w: 124, h: 26 },
-      { x: 86, y: 74,  w: 88,  h: 26 },
-      { x: 102, y: 42, w: 56,  h: 28 }
-    ],
-    babylon: [
-      { x: 22, y: 164, w: 216, h: 27 },
-      { x: 42, y: 134, w: 176, h: 26 },
-      { x: 62, y: 104, w: 136, h: 26 },
-      { x: 82, y: 74,  w: 96,  h: 26 },
-      { x: 98, y: 42,  w: 64,  h: 28 }
-    ],
-    alexandria: [
-      { x: 58, y: 162, w: 144, h: 28 },
-      { x: 70, y: 132, w: 120, h: 26 },
-      { x: 82, y: 103, w: 96,  h: 26 },
-      { x: 92, y: 74,  w: 76,  h: 26 },
-      { x: 98, y: 42,  w: 64,  h: 28 }
-    ],
-    rhodes: [
-      { x: 22, y: 162, w: 98,  h: 28 },
-      { x: 140, y: 162, w: 98, h: 28 },
-      { x: 56, y: 118, w: 148, h: 30 },
-      { x: 74, y: 82,  w: 112, h: 28 },
-      { x: 92, y: 44,  w: 76,  h: 28 }
-    ],
-    olympia: [
-      { x: 28, y: 162, w: 204, h: 28 },
-      { x: 38, y: 132, w: 184, h: 26 },
-      { x: 50, y: 103, w: 160, h: 26 },
-      { x: 64, y: 74,  w: 132, h: 26 },
-      { x: 78, y: 42,  w: 104, h: 28 }
-    ],
-    halicarnassus: [
-      { x: 28, y: 162, w: 204, h: 28 },
-      { x: 40, y: 132, w: 180, h: 26 },
-      { x: 54, y: 103, w: 152, h: 26 },
-      { x: 68, y: 74,  w: 124, h: 26 },
-      { x: 82, y: 42,  w: 96,  h: 28 }
-    ]
-  };
-  return layouts[wonderId] || layouts.giza;
-}
-
 function renderWonderMonumentSvg(wonder, player) {
-  const plates = tierPlateGeometry(wonder?.id);
+  const slots = getWonderSlots(wonder?.id);
   const stages = wonder?.stages || [];
 
-  const plateMarkup = stages
+  const slotMarkup = stages
     .map((s, idx) => {
-      const box = plates[idx] || plates[plates.length - 1];
+      const slot = slots[idx] || slots[slots.length - 1];
       const built = idx < player.stagesBuilt;
       const cond = stageConditionSign(s);
       const badge = stageEffectBadge(s.effect);
-      const fill = built ? "#eab308" : "rgba(28, 25, 23, 0.9)";
+      const fill = built ? "#eab308" : "rgba(28, 25, 23, 0.92)";
       const stroke = built ? "#fef08a" : "#a8a29e";
       const dash = built ? "" : `stroke-dasharray="5 3"`;
-      const cx = box.x + box.w / 2;
-      const cy = box.y + box.h / 2 + 4;
-      const compact = box.w < 115;
+
+      const labels = slot.stacked
+        ? `
+          <text x="${slot.cx}" y="${slot.topY}" text-anchor="middle" class="slot-cond">${cond}</text>
+          <text x="${slot.cx}" y="${slot.botY}" text-anchor="middle" class="slot-vp">${s.vp} ${badge}</text>
+        `
+        : `
+          <text x="${slot.condX}" y="${slot.condY}" class="slot-cond">${cond}</text>
+          <text x="${slot.cx}" y="${slot.cy}" text-anchor="middle" class="slot-vp">${s.vp}</text>
+          <text x="${slot.badgeX}" y="${slot.badgeY}" class="slot-badge">${badge}</text>
+        `;
 
       return `
-        <g class="wonder-tier-svg ${built ? "built" : ""}">
-          <rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="7"
-                fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash} />
-          ${
-            compact
-              ? `<text x="${cx}" y="${cy}" text-anchor="middle" class="tier-text-vp">${cond} ${s.vp}</text>`
-              : `
-                <text x="${box.x + 10}" y="${cy}" class="tier-text-cond">${cond}</text>
-                <text x="${cx}" y="${cy}" text-anchor="middle" class="tier-text-vp">${s.vp}</text>
-                <text x="${box.x + box.w - 24}" y="${cy}" class="tier-text-badge">${badge}</text>
-              `
-          }
+        <g class="wonder-slot-shape ${built ? "built" : ""}">
+          <path d="${slot.d}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash} />
+          ${labels}
         </g>
       `;
     })
@@ -233,9 +150,9 @@ function renderWonderMonumentSvg(wonder, player) {
 
   return `
     <div class="wonder-monument-frame">
-      <svg viewBox="0 0 260 206" class="wonder-monument-svg" aria-label="${WONDER_TH[wonder?.id] || wonder?.name}">
-        ${renderArchitectureBackdrop(wonder?.id)}
-        ${plateMarkup}
+      <svg viewBox="0 0 260 212" class="wonder-monument-svg" aria-label="${WONDER_TH[wonder?.id] || wonder?.name}">
+        <line x1="130" y1="8" x2="130" y2="204" stroke="#57534e" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.45" />
+        ${slotMarkup}
       </svg>
     </div>
   `;
