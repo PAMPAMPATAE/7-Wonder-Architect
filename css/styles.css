@@ -95,7 +95,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .table-stage {
   position: relative;
   width: 100%;
-  height: 1120px;
+  height: 1140px;
   padding: 24px;
   background:
     radial-gradient(circle at center, rgba(234, 179, 8, 0.08) 0%, rgba(28, 25, 23, 0.98) 72%),
@@ -193,19 +193,19 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   position: relative;
   width: 100%;
   height: 100%;
-  min-width: 1400px;
-  min-height: 1070px;
+  min-width: 1420px;
+  min-height: 1090px;
   z-index: 1;
   pointer-events: none;
 }
 
-/* Combined Wonder-Stack Player Pod */
+/* Real-Shape Wonder Player Pod */
 .seat-pod {
   position: absolute;
   left: calc(50% + var(--x, 0px));
   top: calc(50% + var(--y, 0px));
   transform: translate(-50%, -50%);
-  width: 286px;
+  width: 292px;
   pointer-events: auto;
   cursor: pointer;
   background: #231f1d;
@@ -231,56 +231,39 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   justify-content: space-between;
   align-items: center;
   gap: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .seat-name { font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat-wonder-tag { font-size: 0.74rem; color: var(--gold); font-weight: 700; }
 .seat-scores { font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
 
-/* Stacked 5-tier Wonder Monument (bottom = tier 1, top = tier 5) */
-.wonder-stack {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #14110f 0%, #1d1814 100%);
+/* Architectural SVG Monument Frame */
+.wonder-monument-frame {
+  background: radial-gradient(circle at 50% 20%, #2b241d 0%, #14110f 100%);
   border: 1px solid #57534e;
+  border-radius: 12px;
+  padding: 6px;
   margin-bottom: 8px;
-  perspective: 600px;
 }
-
-.wonder-tier {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 10px;
-  border-radius: 7px;
-  border: 1.5px solid #57534e;
-  background: #292524;
-  color: #d6d3d1;
-  font-size: 0.76rem;
-  font-weight: 700;
-  transform-style: preserve-3d;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s, border-color 0.3s;
+.wonder-monument-svg {
+  width: 100%;
+  height: 192px;
+  display: block;
 }
-.wonder-tier:nth-child(5) { width: 64%; margin: 0 auto; }
-.wonder-tier:nth-child(4) { width: 74%; margin: 0 auto; }
-.wonder-tier:nth-child(3) { width: 84%; margin: 0 auto; }
-.wonder-tier:nth-child(2) { width: 92%; margin: 0 auto; }
-.wonder-tier:nth-child(1) { width: 100%; }
-
-.wonder-tier.built {
-  transform: rotateX(360deg);
-  background: linear-gradient(90deg, #a16207, #eab308, #ca8a04);
-  border-color: #fef08a;
-  color: #1c1917;
-  box-shadow: 0 0 10px rgba(234, 179, 8, 0.35);
+.wonder-tier-svg {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
 }
-
-.tier-cond { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.74rem; }
-.tier-vp { font-size: 0.8rem; font-weight: 900; }
-.tier-badge { font-size: 0.88rem; }
+.wonder-tier-svg.built {
+  transform: scaleY(1.02);
+  filter: drop-shadow(0 0 6px rgba(234, 179, 8, 0.45));
+}
+.tier-text-cond { fill: #d6d3d1; font-size: 11px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, monospace; }
+.tier-text-vp { fill: #fef08a; font-size: 12px; font-weight: 900; }
+.tier-text-badge { font-size: 12px; }
+.wonder-tier-svg.built .tier-text-cond,
+.wonder-tier-svg.built .tier-text-vp { fill: #1c1917; }
 
 /* Icon-only category sign bar + mini top card */
 .sign-strip {
