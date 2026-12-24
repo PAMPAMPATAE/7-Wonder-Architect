@@ -269,14 +269,14 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   position: absolute;
   left: calc(100% + 10px);
   top: 0;
-  width: 152px;
+  width: 158px;
   background: #1c1917;
   border: 1.5px solid #44403c;
   border-radius: 14px;
   padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   z-index: 3;
 }
@@ -315,6 +315,32 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   color: #f5f5f4;
 }
 .material-chip.coin { border-color: var(--gold); color: #fde047; }
+
+/* Drawn green science cards strip */
+.science-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.science-chip {
+  background: #14532d;
+  border: 1px solid #4ade80;
+  color: #dcfce7;
+  border-radius: 6px;
+  padding: 2px 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+}
+.science-chip.empty {
+  background: #141210;
+  border-style: dashed;
+  border-color: #3f6212;
+  color: #6b7280;
+}
 
 /* Separate soldier cards strip */
 .soldier-strip {
