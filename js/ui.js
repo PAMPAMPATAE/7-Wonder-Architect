@@ -590,6 +590,12 @@ export function renderGame(state, roomId, myId, handlers) {
   centerBtn.innerHTML = formatCard(centerCard, !canPeekCenter);
   centerBtn.disabled = !isMyTurn || !centerCard;
   centerBtn.onclick = () => handlers.onDraw("center");
+ 
+  const centerCountEl = document.getElementById("center-deck-count");
+  if (centerCountEl) {
+    const remaining = state.centerDeck?.length || 0;
+    centerCountEl.textContent = canPeekCenter ? `${remaining} ใบ • ดูได้` : `${remaining} ใบ`;
+  }
 
   const pool = document.getElementById("progress-pool");
   pool.innerHTML = state.progressVisible
