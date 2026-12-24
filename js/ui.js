@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=18";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=19";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=18";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=18";
+} from "./i18n.js?v=19";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=19";
 
 let inspectedPlayerId = null;
 
@@ -174,16 +174,17 @@ function getOwnedProgressIds(player) {
   return set;
 }
 
-function renderPlayerDeck(deckCards, isMe) {
+function renderPlayerDeck(deckCards, sourceRole, canDrawThisDeck) {
   const topCard = deckCards?.[0];
   const count = deckCards?.length || 0;
-  const cls = isMe ? (topCard?.color || "card-back") : "card-back";
-  const label = isMe ? formatCard(topCard, false) : `❓ คว่ำอยู่`;
+  const cls = topCard ? topCard.color : "empty";
+  const label = topCard ? formatCard(topCard, false) : "หมดกอง";
+  const roleTag = sourceRole === "left" ? " (ซ้าย)" : sourceRole === "right" ? " (ขวา)" : "";
 
   return `
-    <div class="player-deck-slot" title="กองไพ่ประจำตัวผู้เล่น (${count} ใบ)">
-      <div class="player-deck-label">กองไพ่</div>
-      <div class="player-deck-card ${cls}">${label}</div>
+    <div class="player-deck-slot" title="กองไพ่${roleTag} (${count} ใบ)">
+      <div class="player-deck-label">กองไพ่${roleTag}</div>
+      <button type="button" class="player-deck-btn ${cls} ${canDrawThisDeck ? "drawable" : ""}" ${canDrawThisDeck ? "" : "disabled"}>${label}</button>
       <div class="player-deck-count">${count} ใบ</div>
     </div>
   `;
@@ -458,22 +459,13 @@ export function renderGame(state, roomId, myId, handlers) {
 
   renderPeaceTokens(state);
 
-  const leftCard = state.decks[left]?.[0];
-  const rightCard = state.decks[right]?.[0];
   const centerCard = state.centerDeck?.[0];
   const canPeekCenter = state.catOwnerId === myId;
-
-  const setBtn = (id, card, hidden, enabled, onClick) => {
-    const btn = document.getElementById(id);
-    btn.className = "card-btn " + (hidden ? "card-back" : card?.color || "");
-    btn.innerHTML = formatCard(card, hidden);
-    btn.disabled = !enabled || !card;
-    btn.onclick = onClick;
-  };
-
-  setBtn("btn-draw-left", leftCard, false, isMyTurn, () => handlers.onDraw("left"));
-  setBtn("btn-draw-center", centerCard, !canPeekCenter, isMyTurn, () => handlers.onDraw("center"));
-  setBtn("btn-draw-right", rightCard, false, isMyTurn, () => handlers.onDraw("right"));
+  const centerBtn = document.getElementById("btn-draw-center");
+  centerBtn.className = "card-btn " + (canPeekCenter ? (centerCard?.color || "card-back") : "card-back");
+  centerBtn.innerHTML = formatCard(centerCard, !canPeekCenter);
+  centerBtn.disabled = !isMyTurn || !centerCard;
+  centerBtn.onclick = () => handlers.onDraw("center");
 
   const pool = document.getElementById("progress-pool");
   pool.innerHTML = state.progressVisible
@@ -502,6 +494,9 @@ export function renderGame(state, roomId, myId, handlers) {
     const deckCards = state.decks[p.seat] || [];
     const isMe = pid === myId;
 
+    const sourceRole = p.seat === left ? "left" : p.seat === right ? "right" : null;
+    const canDrawThisDeck = isMyTurn && Boolean(sourceRole) && deckCards.length > 0;
+
     const buffBadgesHtml = (p.progressTokens || [])
       .map((t) => {
         const id = typeof t === "string" ? t : t?.id;
@@ -515,7 +510,7 @@ export function renderGame(state, roomId, myId, handlers) {
     cluster.dataset.pid = pid;
 
     cluster.innerHTML = `
-      ${renderPlayerDeck(deckCards, isMe)}
+      ${renderPlayerDeck(deckCards, sourceRole, canDrawThisDeck)}
       <div class="seat-pod">
         <div class="seat-header">
           <div style="min-width:0;">
@@ -531,6 +526,11 @@ export function renderGame(state, roomId, myId, handlers) {
       </div>
       ${renderSideDock(p)}
     `;
+
+    const deckBtn = cluster.querySelector(".player-deck-btn");
+    if (deckBtn && canDrawThisDeck) {
+      deckBtn.onclick = () => handlers.onDraw(sourceRole);
+    }
 
     cluster.querySelector(".seat-pod").onclick = () => {
       inspectedPlayerId = inspectedPlayerId === pid ? null : pid;
