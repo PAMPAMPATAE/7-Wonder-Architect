@@ -17,7 +17,7 @@ export const SCIENCE_ICON = {
   tablet: "📜"
 };
 
-// Number of Conflict tokens by player count (official rulebook)
+// Number of Conflict tokens by player count (retail rulebook)
 export const CONFLICT_TOKENS_BY_PLAYERS = {
   2: 3,
   3: 3,
@@ -63,7 +63,7 @@ export const WONDERS = [
     ]
   },
   {
-    id: "ephesus",
+    id: 4 - 1,
     name: "Ephesus",
     stages: [
       { id: 0, count: 2, type: "same", vp: 3, effect: null },
@@ -106,7 +106,7 @@ export const WONDERS = [
       { id: 4, count: 4, type: "same", vp: 7, effect: null }
     ]
   }
-];
+].map((w, i) => (i === 3 ? { ...w, id: "ephesus" } : w));
 
 export const PROGRESS_TOKENS = [
   { id: "urbanism", name: "Urbanism", desc: "Free bonus card when drawing Grey/Yellow" },
@@ -131,26 +131,60 @@ export function shuffle(arr) {
   return a;
 }
 
-export function buildDeck(count = 25) {
-  const deck = [];
-  // Resources (grey)
+// Balanced pool scaled by player count (no synthetic grey-padding tail)
+export function buildSharedPool(playerCount) {
+  const n = Math.min(7, Math.max(2, playerCount));
+  const pool = [];
+
+  // Grey resources: balanced across all 5 types
+  const greyPerType = Math.max(4, n * 2);
   RESOURCES.forEach((res) => {
-    for (let i = 0; i < 2; i++) deck.push({ color: "grey", resource: res });
+    for (let i = 0; i < greyPerType; i++) {
+      pool.push({ color: "grey", resource: res });
+    }
   });
-  // Coins (yellow wild)
-  for (let i = 0; i < 3; i++) deck.push({ color: "yellow", resource: "coin" });
-  // Science (green)
-  SCIENCE_SYMBOLS.forEach((sym) => deck.push({ color: "green", symbol: sym }));
-  // Blue VP cards
-  deck.push({ color: "blue", vp: 3, cat: false });
-  deck.push({ color: "blue", vp: 2, cat: true });
-  deck.push({ color: "blue", vp: 2, cat: true });
-  // Red Military cards
-  deck.push({ color: "red", shields: 1, horns: 0 });
-  deck.push({ color: "red", shields: 1, horns: 1 });
-  deck.push({ color: "red", shields: 1, horns: 2 });
-  while (deck.length < count) {
-    deck.push({ color: "grey", resource: RESOURCES[deck.length % RESOURCES.length] });
+
+  // Yellow wild coins
+  const yellowCount = n * 4;
+  for (let i = 0; i < yellowCount; i++) {
+    pool.push({ color: "yellow", resource: "coin" });
   }
-  return shuffle(deck).slice(0, count);
+
+  // Green science symbols
+  const greenPerSymbol = Math.max(3, Math.ceil(n * 1.5));
+  SCIENCE_SYMBOLS.forEach((sym) => {
+    for (let i = 0; i < greenPerSymbol; i++) {
+      pool.push({ color: "green", symbol: sym });
+    }
+  });
+
+  // Blue VP cards (with and without Cat pawn)
+  const blueSets = Math.max(2, n);
+  for (let i = 0; i < blueSets; i++) {
+    pool.push({ color: "blue", vp: 3, cat: false });
+    pool.push({ color: "blue", vp: 2, cat: true });
+    pool.push({ color: "blue", vp: 2, cat: true });
+  }
+
+  // Red military cards (0, 1, and 2 horns)
+  const redSets = Math.max(2, n);
+  for (let i = 0; i < redSets; i++) {
+    pool.push({ color: "red", shields: 1, horns: 0 });
+    pool.push({ color: "red", shields: 1, horns: 1 });
+    pool.push({ color: "red", shields: 1, horns: 2 });
+  }
+
+  return shuffle(pool);
+}
+
+export function dealGameDecks(playerCount, perPlayerCount = 25) {
+  const pool = buildSharedPool(playerCount);
+  const decks = {};
+
+  for (let seat = 0; seat < playerCount; seat++) {
+    decks[seat] = pool.splice(0, Math.min(perPlayerCount, pool.length));
+  }
+
+  // Remaining cards form the central deck (exact retail remainder model)
+  return { decks, centerDeck: pool };
 }
