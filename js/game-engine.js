@@ -3,9 +3,9 @@ import {
   PROGRESS_TOKENS,
   CONFLICT_TOKENS_BY_PLAYERS,
   shuffle,
-  buildDeck
-} from "./constants.js?v=22";
-import { WONDER_TH } from "./i18n.js?v=22";
+  dealGameDecks
+} from "./constants.js?v=23";
+import { WONDER_TH } from "./i18n.js?v=23";
 
 export function createInitialDraftState(playerOrder, playerNames) {
   const picks = {};
@@ -45,11 +45,10 @@ export function createInitialGameState(playerOrder, playerNames, selectedWonderB
   const progressVisible = progressDeck.splice(0, 3);
   const conflictMax = CONFLICT_TOKENS_BY_PLAYERS[playerOrder.length] || 3;
 
+  const { decks, centerDeck } = dealGameDecks(playerOrder.length, 25);
   const players = {};
-  const decks = {};
 
   playerOrder.forEach((id, idx) => {
-    decks[idx] = buildDeck(25);
     const wonder = chosenWonders[idx];
     players[id] = {
       id,
@@ -74,7 +73,8 @@ export function createInitialGameState(playerOrder, playerNames, selectedWonderB
     playerOrder,
     players,
     decks,
-    centerDeck: buildDeck(36),
+    centerDeck,
+    discardPile: [],
     progressDeck,
     progressVisible,
     conflictFlipped: 0,
@@ -121,7 +121,7 @@ export function canBuildStage(player, stage) {
   return distinct + coinPower >= stage.count;
 }
 
-function consumeResourcesForStage(player, stage) {
+function consumeResourcesForStage(player, stage, discardPile) {
   const needed = stage.count;
   const spent = [];
 
@@ -132,7 +132,9 @@ function consumeResourcesForStage(player, stage) {
     if (bestRes) {
       while (spent.length < needed && player.resources.includes(bestRes)) {
         const idx = player.resources.indexOf(bestRes);
-        spent.push(player.resources.splice(idx, 1)[0]);
+        const removed = player.resources.splice(idx, 1)[0];
+        spent.push(removed);
+        discardPile.push({ color: "grey", resource: removed });
       }
     }
   } else {
@@ -142,6 +144,7 @@ function consumeResourcesForStage(player, stage) {
       if (!seen.has(r)) {
         seen.add(r);
         spent.push(player.resources.splice(i, 1)[0]);
+        discardPile.push({ color: "grey", resource: r });
       }
     }
   }
@@ -149,6 +152,7 @@ function consumeResourcesForStage(player, stage) {
   while (spent.length < needed && player.coins > 0) {
     player.coins -= 1;
     spent.push("coin");
+    discardPile.push({ color: "yellow", resource: "coin" });
   }
 }
 
@@ -208,7 +212,12 @@ function resolveBattle(state) {
   });
 
   state.playerOrder.forEach((pid) => {
-    state.players[pid].redCards = (state.players[pid].redCards || []).filter((c) => c.horns === 0);
+    const kept = [];
+    (state.players[pid].redCards || []).forEach((c) => {
+      if ((c.horns || 0) === 0) kept.push(c);
+      else state.discardPile.push(c);
+    });
+    state.players[pid].redCards = kept;
   });
   state.conflictFlipped = 0;
   state.log.unshift(...logs);
@@ -216,6 +225,7 @@ function resolveBattle(state) {
 
 export function applyCardChoice(state, playerId, source) {
   const next = JSON.parse(JSON.stringify(state));
+  next.discardPile = next.discardPile || [];
   const player = next.players[playerId];
   const n = next.playerOrder.length;
   const { left, right } = getDeckIndicesForSeat(player.seat, n);
@@ -250,7 +260,7 @@ export function applyCardChoice(state, playerId, source) {
   const wonderLabel = WONDER_TH[wonder?.id] || wonder?.name || player.wonderName;
   const nextStage = wonder?.stages?.[player.stagesBuilt];
   if (nextStage && canBuildStage(player, nextStage)) {
-    consumeResourcesForStage(player, nextStage);
+    consumeResourcesForStage(player, nextStage, next.discardPile);
     player.stagesBuilt += 1;
     next.log.unshift(`🏛️ ${player.name} สร้าง${wonderLabel} ขั้นที่ ${player.stagesBuilt} สำเร็จ!`);
   }
@@ -290,7 +300,11 @@ function finishTurn(state) {
     resolveBattle(state);
   }
 
-  const finished = state.playerOrder.some((pid) => state.players[pid].stagesBuilt >= 5);
+  const allDecksEmpty =
+    (state.centerDeck || []).length === 0 &&
+    state.playerOrder.every((pid) => (state.decks[state.players[pid].seat] || []).length === 0);
+
+  const finished = state.playerOrder.some((pid) => state.players[pid].stagesBuilt >= 5) || allDecksEmpty;
   if (finished) {
     state.phase = "gameover";
     const scores = {};
