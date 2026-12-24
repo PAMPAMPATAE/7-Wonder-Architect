@@ -1,11 +1,11 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=24";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=26";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=24";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=24";
+} from "./i18n.js?v=26";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=26";
 
 let inspectedPlayerId = null;
 
@@ -22,15 +22,14 @@ const SCIENCE_SYMBOLS = [
   { key: "tablet", icon: "📜", label: "ศิลา" }
 ];
 
-// Silhouettes inspired by the 7-wonder strip (Rhodes, Halicarnassus, Giza, Ephesus, Olympia, Babylon, Alexandria)
 const WONDER_SILHOUETTE_META = {
-  rhodes: { color: "#dc2626", glow: "rgba(220, 38, 38, 0.35)" },
-  halicarnassus: { color: "#7e22ce", glow: "rgba(126, 34, 206, 0.35)" },
-  giza: { color: "#ea580c", glow: "rgba(234, 88, 12, 0.35)" },
-  ephesus: { color: "#ef4444", glow: "rgba(239, 68, 68, 0.35)" },
-  olympia: { color: "#eab308", glow: "rgba(234, 179, 8, 0.35)" },
-  babylon: { color: "#16a34a", glow: "rgba(22, 163, 74, 0.35)" },
-  alexandria: { color: "#2563eb", glow: "rgba(37, 99, 235, 0.35)" }
+  rhodes: { color: "#dc2626", wood: "#7c5836", glow: "rgba(220, 38, 38, 0.35)" },
+  halicarnassus: { color: "#7e22ce", wood: "#7c5836", glow: "rgba(126, 34, 206, 0.35)" },
+  giza: { color: "#ea580c", wood: "#8a623a", glow: "rgba(234, 88, 12, 0.35)" },
+  ephesus: { color: "#ef4444", wood: "#7c5836", glow: "rgba(239, 68, 68, 0.35)" },
+  olympia: { color: "#eab308", wood: "#855e36", glow: "rgba(234, 179, 8, 0.35)" },
+  babylon: { color: "#16a34a", wood: "#6e5235", glow: "rgba(22, 163, 74, 0.35)" },
+  alexandria: { color: "#2563eb", wood: "#755537", glow: "rgba(37, 99, 235, 0.35)" }
 };
 
 function renderWonderSilhouettePaths(wonderId, fill = "currentColor") {
@@ -101,6 +100,79 @@ function renderWonderSilhouettePaths(wonderId, fill = "currentColor") {
   }
 }
 
+function renderScaffoldingFrame(wonderId, woodColor) {
+  // Temple/scaffolding silhouette inspired by the reference board
+  const baseBeam = `<rect x="16" y="172" width="228" height="28" rx="4" fill="${woodColor}" stroke="#d6d3d1" stroke-width="1.2" opacity="0.88" />`;
+  const roofPediment = `<polygon points="130,12 246,72 14,72" fill="${woodColor}" stroke="#e7e5e4" stroke-width="1.4" opacity="0.9" />`;
+
+  switch (wonderId) {
+    case "ephesus":
+      return `
+        <g class="wonder-scaffolding">
+          ${roofPediment}
+          <rect x="34" y="72" width="24" height="102" fill="${woodColor}" opacity="0.72" />
+          <rect x="118" y="72" width="24" height="102" fill="${woodColor}" opacity="0.72" />
+          <rect x="202" y="72" width="24" height="102" fill="${woodColor}" opacity="0.72" />
+          ${baseBeam}
+        </g>
+      `;
+    case "giza":
+      return `
+        <g class="wonder-scaffolding">
+          <polygon points="130,10 246,202 14,202" fill="${woodColor}" stroke="#e7e5e4" stroke-width="1.4" opacity="0.78" />
+          <line x1="48" y1="154" x2="212" y2="154" stroke="#f5f5f4" stroke-width="2" opacity="0.35" />
+          <line x1="80" y1="104" x2="180" y2="104" stroke="#f5f5f4" stroke-width="2" opacity="0.35" />
+        </g>
+      `;
+    case "babylon":
+      return `
+        <g class="wonder-scaffolding">
+          <rect x="22" y="154" width="216" height="46" rx="4" fill="${woodColor}" opacity="0.82" />
+          <rect x="42" y="114" width="176" height="40" rx="4" fill="${woodColor}" opacity="0.78" />
+          <rect x="64" y="74" width="132" height="40" rx="4" fill="${woodColor}" opacity="0.74" />
+          <polygon points="130,16 196,74 64,74" fill="${woodColor}" opacity="0.86" />
+        </g>
+      `;
+    case "alexandria":
+      return `
+        <g class="wonder-scaffolding">
+          <polygon points="130,8 164,64 96,64" fill="${woodColor}" opacity="0.9" />
+          <rect x="92" y="64" width="76" height="54" fill="${woodColor}" opacity="0.78" />
+          <polygon points="66,118 194,118 218,176 42,176" fill="${woodColor}" opacity="0.8" />
+          ${baseBeam}
+        </g>
+      `;
+    case "rhodes":
+      return `
+        <g class="wonder-scaffolding">
+          <rect x="24" y="144" width="66" height="56" rx="4" fill="${woodColor}" opacity="0.85" />
+          <rect x="170" y="144" width="66" height="56" rx="4" fill="${woodColor}" opacity="0.85" />
+          <polygon points="130,12 186,74 74,74" fill="${woodColor}" opacity="0.82" />
+          <rect x="108" y="74" width="44" height="100" fill="${woodColor}" opacity="0.7" />
+        </g>
+      `;
+    case "olympia":
+      return `
+        <g class="wonder-scaffolding">
+          ${roofPediment}
+          <rect x="38" y="72" width="184" height="104" rx="6" fill="${woodColor}" opacity="0.72" />
+          <rect x="52" y="88" width="22" height="86" fill="#1c1917" opacity="0.45" />
+          <rect x="186" y="88" width="22" height="86" fill="#1c1917" opacity="0.45" />
+          ${baseBeam}
+        </g>
+      `;
+    case "halicarnassus":
+    default:
+      return `
+        <g class="wonder-scaffolding">
+          <polygon points="130,12 214,74 46,74" fill="${woodColor}" opacity="0.86" />
+          <rect x="54" y="74" width="152" height="102" fill="${woodColor}" opacity="0.75" />
+          ${baseBeam}
+        </g>
+      `;
+  }
+}
+
 export function renderWonderDraftSvg(wonderId) {
   const meta = WONDER_SILHOUETTE_META[wonderId] || { color: "#eab308", glow: "rgba(234, 179, 8, 0.25)" };
   return `
@@ -137,102 +209,65 @@ function stageConditionSign(stage) {
   return `${stage.count}${op}`;
 }
 
-function trapezoidPath(xTopL, xTopR, xBotL, xBotR, yTop, yBot) {
-  return `M ${xTopL},${yTop} L ${xTopR},${yTop} L ${xBotR},${yBot} L ${xBotL},${yBot} Z`;
-}
-
-function getWonderSlots(wonderId) {
+function getMonumentTiles(wonderId) {
+  // 5 blackboard/tile slots matching the temple-scaffolding layout:
+  // [colLeft, colMid, colRight, baseStage, topPedimentStage]
   switch (wonderId) {
     case "giza":
       return [
-        { d: trapezoidPath(46, 214, 24, 236, 168, 200), cx: 130, cy: 188, condX: 40, condY: 188, badgeX: 204, badgeY: 188, stacked: false },
-        { d: trapezoidPath(68, 192, 48, 212, 134, 165), cx: 130, cy: 154, condX: 61, condY: 154, badgeX: 185, badgeY: 154, stacked: false },
-        { d: trapezoidPath(89, 171, 70, 190, 100, 131), cx: 130, cy: 120, condX: 82, condY: 120, badgeX: 164, badgeY: 120, stacked: false },
-        { d: trapezoidPath(110, 150, 91, 169, 68, 97),  cx: 130, cy: 84,  stacked: true, topY: 79, botY: 93 },
-        { d: `M 130,10 L 166,65 L 94,65 Z`,            cx: 130, cy: 48,  stacked: true, topY: 42, botY: 59 }
-      ];
-    case "ephesus":
-      return [
-        { d: trapezoidPath(18, 242, 14, 246, 166, 198), cx: 130, cy: 186, condX: 28, condY: 186, badgeX: 218, badgeY: 186, stacked: false },
-        { d: trapezoidPath(26, 234, 22, 238, 134, 163), cx: 130, cy: 153, condX: 36, condY: 153, badgeX: 210, badgeY: 153, stacked: false },
-        { d: trapezoidPath(34, 226, 30, 230, 102, 131), cx: 130, cy: 121, condX: 44, condY: 121, badgeX: 202, badgeY: 121, stacked: false },
-        { d: trapezoidPath(42, 218, 38, 222, 70, 99),   cx: 130, cy: 89,  condX: 52, condY: 89,  badgeX: 194, badgeY: 89,  stacked: false },
-        { d: `M 130,10 L 244,67 L 16,67 Z`,            cx: 130, cy: 52,  stacked: true, topY: 43, botY: 61 }
-      ];
-    case "alexandria":
-      return [
-        { d: trapezoidPath(62, 198, 54, 206, 166, 200), cx: 130, cy: 187, condX: 70, condY: 187, badgeX: 174, badgeY: 187, stacked: false },
-        { d: trapezoidPath(72, 188, 65, 195, 134, 163), cx: 130, cy: 153, condX: 79, condY: 153, badgeX: 166, badgeY: 153, stacked: false },
-        { d: trapezoidPath(82, 178, 76, 184, 102, 131), cx: 130, cy: 121, stacked: true, topY: 114, botY: 127 },
-        { d: trapezoidPath(94, 166, 88, 172, 70, 99),   cx: 130, cy: 89,  stacked: true, topY: 82,  botY: 95 },
-        { d: `M 130,12 L 164,67 L 96,67 Z`,            cx: 130, cy: 51,  stacked: true, topY: 44,  botY: 60 }
-      ];
-    case "babylon":
-      return [
-        { d: trapezoidPath(18, 242, 14, 246, 168, 200), cx: 130, cy: 188, condX: 28, condY: 188, badgeX: 218, badgeY: 188, stacked: false },
-        { d: trapezoidPath(38, 222, 34, 226, 136, 165), cx: 130, cy: 155, condX: 48, condY: 155, badgeX: 198, badgeY: 155, stacked: false },
-        { d: trapezoidPath(58, 202, 54, 206, 104, 133), cx: 130, cy: 123, condX: 68, condY: 123, badgeX: 178, badgeY: 123, stacked: false },
-        { d: trapezoidPath(78, 182, 74, 186, 72, 101),   cx: 130, cy: 91,  stacked: true, topY: 84,  botY: 97 },
-        { d: `M 130,14 L 178,69 L 82,69 Z`,            cx: 130, cy: 53,  stacked: true, topY: 46,  botY: 62 }
+        { x: 46, y: 146, w: 46, h: 42 },
+        { x: 107, y: 146, w: 46, h: 42 },
+        { x: 168, y: 146, w: 46, h: 42 },
+        { x: 84, y: 98, w: 92, h: 38 },
+        { x: 102, y: 42, w: 56, h: 44 }
       ];
     case "rhodes":
       return [
-        { d: trapezoidPath(18, 114, 14, 118, 152, 200), cx: 66,  cy: 180, stacked: true, topY: 168, botY: 186 },
-        { d: trapezoidPath(142, 242, 146, 238, 152, 200), cx: 194, cy: 180, stacked: true, topY: 168, botY: 186 },
-        { d: trapezoidPath(44, 216, 62, 198, 112, 149), cx: 130, cy: 135, condX: 64, condY: 135, badgeX: 180, badgeY: 135, stacked: false },
-        { d: trapezoidPath(72, 188, 86, 174, 76, 109),  cx: 130, cy: 97,  stacked: true, topY: 89,  botY: 104 },
-        { d: `M 130,10 L 184,73 L 76,73 Z`,            cx: 130, cy: 54,  stacked: true, topY: 46,  botY: 64 }
+        { x: 34, y: 152, w: 54, h: 42 },
+        { x: 103, y: 122, w: 54, h: 44 },
+        { x: 172, y: 152, w: 54, h: 42 },
+        { x: 96, y: 170, w: 68, h: 32 },
+        { x: 100, y: 26, w: 60, h: 44 }
       ];
-    case "olympia":
-      return [
-        { d: trapezoidPath(22, 238, 18, 242, 166, 198), cx: 130, cy: 186, condX: 32, condY: 186, badgeX: 214, badgeY: 186, stacked: false },
-        { d: trapezoidPath(34, 226, 30, 230, 134, 163), cx: 130, cy: 153, condX: 44, condY: 153, badgeX: 202, badgeY: 153, stacked: false },
-        { d: trapezoidPath(46, 214, 42, 218, 102, 131), cx: 130, cy: 121, condX: 56, condY: 121, badgeX: 190, badgeY: 121, stacked: false },
-        { d: trapezoidPath(58, 202, 54, 206, 70, 99),   cx: 130, cy: 89,  condX: 68, condY: 89,  badgeX: 178, badgeY: 89,  stacked: false },
-        { d: `M 130,10 L 214,67 L 46,67 Z`,            cx: 130, cy: 52,  stacked: true, topY: 43,  botY: 61 }
-      ];
-    case "halicarnassus":
     default:
       return [
-        { d: trapezoidPath(20, 240, 16, 244, 166, 198), cx: 130, cy: 186, condX: 30, condY: 186, badgeX: 216, badgeY: 186, stacked: false },
-        { d: trapezoidPath(34, 226, 30, 230, 134, 163), cx: 130, cy: 153, condX: 44, condY: 153, badgeX: 202, badgeY: 153, stacked: false },
-        { d: trapezoidPath(50, 210, 46, 214, 102, 131), cx: 130, cy: 121, condX: 60, condY: 121, badgeX: 186, badgeY: 121, stacked: false },
-        { d: trapezoidPath(66, 194, 62, 198, 70, 99),   cx: 130, cy: 89,  stacked: true, topY: 82,  botY: 95 },
-        { d: `M 130,10 L 200,67 L 60,67 Z`,            cx: 130, cy: 52,  stacked: true, topY: 43,  botY: 61 }
+        { x: 34, y: 94, w: 54, h: 62 },
+        { x: 103, y: 94, w: 54, h: 62 },
+        { x: 172, y: 94, w: 54, h: 62 },
+        { x: 94, y: 164, w: 72, h: 36 },
+        { x: 98, y: 26, w: 64, h: 44 }
       ];
   }
 }
 
 function renderWonderMonumentSvg(wonder, player) {
-  const slots = getWonderSlots(wonder?.id);
+  const tiles = getMonumentTiles(wonder?.id);
   const stages = wonder?.stages || [];
-  const meta = WONDER_SILHOUETTE_META[wonder?.id] || { color: "#eab308", glow: "rgba(234, 179, 8, 0.2)" };
+  const meta = WONDER_SILHOUETTE_META[wonder?.id] || {
+    color: "#eab308",
+    wood: "#7c5836",
+    glow: "rgba(234, 179, 8, 0.25)"
+  };
 
   const slotMarkup = stages
     .map((s, idx) => {
-      const slot = slots[idx] || slots[slots.length - 1];
+      const tile = tiles[idx] || tiles[tiles.length - 1];
       const built = idx < player.stagesBuilt;
       const cond = stageConditionSign(s);
       const badge = stageEffectBadge(s.effect);
-      const fill = built ? "#eab308" : "rgba(28, 25, 23, 0.84)";
-      const stroke = built ? "#fef08a" : "#d6d3d1";
-      const dash = built ? "" : `stroke-dasharray="5 3"`;
+      const midX = tile.x + tile.w / 2;
 
-      const labels = slot.stacked
-        ? `
-          <text x="${slot.cx}" y="${slot.topY}" text-anchor="middle" class="slot-cond">${cond}</text>
-          <text x="${slot.cx}" y="${slot.botY}" text-anchor="middle" class="slot-vp">${s.vp} ${badge}</text>
-        `
-        : `
-          <text x="${slot.condX}" y="${slot.condY}" class="slot-cond">${cond}</text>
-          <text x="${slot.cx}" y="${slot.cy}" text-anchor="middle" class="slot-vp">${s.vp}</text>
-          <text x="${slot.badgeX}" y="${slot.badgeY}" class="slot-badge">${badge}</text>
-        `;
+      const fill = built ? "#eab308" : "#18181b";
+      const stroke = built ? "#fef08a" : "#d6d3d1";
+      const textFill = built ? "#1c1917" : "#fafaf9";
+      const subFill = built ? "#292524" : "#fde047";
 
       return `
         <g class="wonder-slot-shape ${built ? "built" : ""}">
-          <path d="${slot.d}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash} />
-          ${labels}
+          <rect x="${tile.x}" y="${tile.y}" width="${tile.w}" height="${tile.h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+          <line x1="${tile.x + 6}" y1="${tile.y + tile.h * 0.56}" x2="${tile.x + tile.w - 6}" y2="${tile.y + tile.h * 0.56}" stroke="${stroke}" stroke-opacity="0.35" stroke-width="1" />
+          <text x="${midX}" y="${tile.y + tile.h * 0.38}" text-anchor="middle" fill="${textFill}" font-size="13" font-weight="900">${cond}</text>
+          <text x="${midX}" y="${tile.y + tile.h * 0.82}" text-anchor="middle" fill="${subFill}" font-size="12" font-weight="800">${s.vp} ${badge}</text>
         </g>
       `;
     })
@@ -242,10 +277,10 @@ function renderWonderMonumentSvg(wonder, player) {
     <div class="wonder-monument-frame">
       <div class="wonder-graffiti-bg">${wonder?.id || ""}</div>
       <svg viewBox="0 0 260 212" class="wonder-monument-svg" aria-label="${WONDER_TH[wonder?.id] || wonder?.name}">
-        <g opacity="0.24" style="color:${meta.color};filter:drop-shadow(0 0 6px ${meta.glow});">
+        <g opacity="0.22" style="color:${meta.color};filter:drop-shadow(0 0 6px ${meta.glow});">
           ${renderWonderSilhouettePaths(wonder?.id, "currentColor")}
         </g>
-        <line x1="130" y1="8" x2="130" y2="204" stroke="#57534e" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.35" />
+        ${renderScaffoldingFrame(wonder?.id, meta.wood)}
         ${slotMarkup}
       </svg>
     </div>
@@ -459,7 +494,7 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
 
 function positionSeatsAroundTable(gridEl, count) {
   const clusters = Array.from(gridEl.querySelectorAll(".seat-cluster"));
-  const radiusX = count <= 2 ? 460 : count <= 4 ? 545 : 595;
+  const radiusX = count <= 2 ? 430 : count <= 4 ? 500 : 550;
   const radiusY = count <= 2 ? 260 : count <= 4 ? 405 : 435;
 
   clusters.forEach((cluster, idx) => {
@@ -590,7 +625,7 @@ export function renderGame(state, roomId, myId, handlers) {
   centerBtn.innerHTML = formatCard(centerCard, !canPeekCenter);
   centerBtn.disabled = !isMyTurn || !centerCard;
   centerBtn.onclick = () => handlers.onDraw("center");
- 
+
   const centerCountEl = document.getElementById("center-deck-count");
   if (centerCountEl) {
     const remaining = state.centerDeck?.length || 0;
