@@ -1,12 +1,11 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=22";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=24";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
-  WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=22";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=22";
+} from "./i18n.js?v=24";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=24";
 
 let inspectedPlayerId = null;
 
@@ -22,6 +21,94 @@ const SCIENCE_SYMBOLS = [
   { key: "gear", icon: "⚙️", label: "เฟือง" },
   { key: "tablet", icon: "📜", label: "ศิลา" }
 ];
+
+// Silhouettes inspired by the 7-wonder strip (Rhodes, Halicarnassus, Giza, Ephesus, Olympia, Babylon, Alexandria)
+const WONDER_SILHOUETTE_META = {
+  rhodes: { color: "#dc2626", glow: "rgba(220, 38, 38, 0.35)" },
+  halicarnassus: { color: "#7e22ce", glow: "rgba(126, 34, 206, 0.35)" },
+  giza: { color: "#ea580c", glow: "rgba(234, 88, 12, 0.35)" },
+  ephesus: { color: "#ef4444", glow: "rgba(239, 68, 68, 0.35)" },
+  olympia: { color: "#eab308", glow: "rgba(234, 179, 8, 0.35)" },
+  babylon: { color: "#16a34a", glow: "rgba(22, 163, 74, 0.35)" },
+  alexandria: { color: "#2563eb", glow: "rgba(37, 99, 235, 0.35)" }
+};
+
+function renderWonderSilhouettePaths(wonderId, fill = "currentColor") {
+  switch (wonderId) {
+    case "rhodes":
+      return `
+        <rect x="26" y="182" width="66" height="22" rx="2" fill="${fill}" />
+        <rect x="168" y="182" width="66" height="22" rx="2" fill="${fill}" />
+        <circle cx="130" cy="30" r="16" fill="${fill}" />
+        <path d="M98,66 Q130,48 162,66 L176,104 Q166,118 152,110 L146,92 L146,136 L160,192 L136,192 L128,144 L120,192 L96,192 L112,136 L112,92 L104,112 Q88,118 82,102 Z" fill="${fill}" />
+        <path d="M122,74 Q130,52 138,74 Q134,88 126,88 Z" fill="#12100e" opacity="0.7" />
+      `;
+    case "halicarnassus":
+      return `
+        <rect x="44" y="180" width="172" height="24" rx="2" fill="${fill}" />
+        <polygon points="130,14 206,78 54,78" fill="${fill}" />
+        <rect x="62" y="78" width="136" height="14" fill="${fill}" />
+        <rect x="52" y="92" width="156" height="88" fill="${fill}" />
+        <rect x="76" y="106" width="18" height="62" fill="#12100e" opacity="0.45" />
+        <rect x="121" y="106" width="18" height="62" fill="#12100e" opacity="0.45" />
+        <rect x="166" y="106" width="18" height="62" fill="#12100e" opacity="0.45" />
+      `;
+    case "giza":
+      return `
+        <polygon points="130,14 242,202 18,202" fill="${fill}" />
+        <path d="M74,112 Q130,136 186,112" fill="none" stroke="#12100e" stroke-width="4" opacity="0.45" />
+        <path d="M46,158 Q130,186 214,158" fill="none" stroke="#12100e" stroke-width="4" opacity="0.45" />
+      `;
+    case "ephesus":
+      return `
+        <rect x="30" y="184" width="200" height="20" rx="2" fill="${fill}" />
+        <polygon points="130,16 238,76 22,76" fill="${fill}" />
+        <polygon points="130,30 212,68 48,68" fill="none" stroke="#12100e" stroke-width="3" opacity="0.4" />
+        <rect x="44" y="76" width="172" height="14" fill="${fill}" />
+        <rect x="60" y="90" width="20" height="94" fill="${fill}" />
+        <rect x="120" y="90" width="20" height="94" fill="${fill}" />
+        <rect x="180" y="90" width="20" height="94" fill="${fill}" />
+      `;
+    case "olympia":
+      return `
+        <rect x="36" y="182" width="188" height="22" rx="2" fill="${fill}" />
+        <rect x="46" y="24" width="168" height="158" rx="6" fill="${fill}" />
+        <circle cx="130" cy="54" r="20" fill="#12100e" opacity="0.28" />
+        <path d="M84,182 L94,104 L166,104 L176,182 Z" fill="#12100e" opacity="0.25" />
+        <rect x="182" y="42" width="12" height="126" rx="4" fill="#12100e" opacity="0.35" />
+        <circle cx="188" cy="36" r="14" fill="#12100e" opacity="0.35" />
+      `;
+    case "babylon":
+      return `
+        <rect x="26" y="168" width="208" height="36" rx="3" fill="${fill}" />
+        <rect x="40" y="138" width="180" height="30" rx="3" fill="${fill}" />
+        <rect x="54" y="108" width="152" height="30" rx="3" fill="${fill}" />
+        <path d="M68,108 L68,54 Q88,36 108,54 L108,108 Z" fill="${fill}" />
+        <path d="M136,108 Q168,46 206,82 L206,108 Z" fill="${fill}" />
+      `;
+    case "alexandria":
+    default:
+      return `
+        <rect x="24" y="186" width="212" height="18" rx="2" fill="${fill}" />
+        <polygon points="62,186 78,128 182,128 198,186" fill="${fill}" />
+        <rect x="92" y="114" width="76" height="14" fill="${fill}" />
+        <polygon points="96,114 106,68 154,68 164,114" fill="${fill}" />
+        <rect x="110" y="34" width="40" height="34" rx="4" fill="${fill}" />
+        <rect x="118" y="42" width="8" height="18" fill="#12100e" opacity="0.5" />
+        <rect x="134" y="42" width="8" height="18" fill="#12100e" opacity="0.5" />
+        <polygon points="130,10 156,34 104,34" fill="${fill}" />
+      `;
+  }
+}
+
+export function renderWonderDraftSvg(wonderId) {
+  const meta = WONDER_SILHOUETTE_META[wonderId] || { color: "#eab308", glow: "rgba(234, 179, 8, 0.25)" };
+  return `
+    <svg viewBox="0 0 260 212" class="wonder-svg" style="color:${meta.color};filter:drop-shadow(0 4px 10px ${meta.glow});" aria-hidden="true">
+      ${renderWonderSilhouettePaths(wonderId, "currentColor")}
+    </svg>
+  `;
+}
 
 function formatCard(card, hidden = false) {
   if (!card) return "ว่าง";
@@ -119,6 +206,7 @@ function getWonderSlots(wonderId) {
 function renderWonderMonumentSvg(wonder, player) {
   const slots = getWonderSlots(wonder?.id);
   const stages = wonder?.stages || [];
+  const meta = WONDER_SILHOUETTE_META[wonder?.id] || { color: "#eab308", glow: "rgba(234, 179, 8, 0.2)" };
 
   const slotMarkup = stages
     .map((s, idx) => {
@@ -126,8 +214,8 @@ function renderWonderMonumentSvg(wonder, player) {
       const built = idx < player.stagesBuilt;
       const cond = stageConditionSign(s);
       const badge = stageEffectBadge(s.effect);
-      const fill = built ? "#eab308" : "rgba(28, 25, 23, 0.92)";
-      const stroke = built ? "#fef08a" : "#a8a29e";
+      const fill = built ? "#eab308" : "rgba(28, 25, 23, 0.84)";
+      const stroke = built ? "#fef08a" : "#d6d3d1";
       const dash = built ? "" : `stroke-dasharray="5 3"`;
 
       const labels = slot.stacked
@@ -154,7 +242,10 @@ function renderWonderMonumentSvg(wonder, player) {
     <div class="wonder-monument-frame">
       <div class="wonder-graffiti-bg">${wonder?.id || ""}</div>
       <svg viewBox="0 0 260 212" class="wonder-monument-svg" aria-label="${WONDER_TH[wonder?.id] || wonder?.name}">
-        <line x1="130" y1="8" x2="130" y2="204" stroke="#57534e" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.45" />
+        <g opacity="0.24" style="color:${meta.color};filter:drop-shadow(0 0 6px ${meta.glow});">
+          ${renderWonderSilhouettePaths(wonder?.id, "currentColor")}
+        </g>
+        <line x1="130" y1="8" x2="130" y2="204" stroke="#57534e" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.35" />
         ${slotMarkup}
       </svg>
     </div>
@@ -330,7 +421,7 @@ export function renderDraft(room, roomId, myId, onClaimWonder, onHostProceed) {
 
     const ownerName = ownerId ? draft.playerNames?.[ownerId] || room.members?.[ownerId]?.name || "ผู้เล่น" : null;
     const totalVp = wonder.stages.reduce((sum, s) => sum + s.vp, 0);
-    const svgIcon = WONDER_SVG[wonder.id] || "";
+    const svgIcon = renderWonderDraftSvg(wonder.id);
     const abilityText = WONDER_ABILITY_TH[wonder.id] || "ความสามารถพิเศษประจำสิ่งมหัศจรรย์";
 
     card.innerHTML = `
