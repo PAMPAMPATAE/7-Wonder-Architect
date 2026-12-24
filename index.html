@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>7 Wonders Architects — ออนไลน์</title>
-  <link rel="stylesheet" href="css/styles.css?v=22" />
+  <link rel="stylesheet" href="css/styles.css?v=25" />
 </head>
 <body>
   <header class="topbar">
@@ -89,9 +89,10 @@
         </div>
 
         <div class="center-row">
-          <div class="card-slot" id="slot-center">
+          <div class="card-slot middle-deck-slot" id="slot-center">
             <span class="slot-label">กองกลาง</span>
-            <button id="btn-draw-center" class="card-btn card-back"></button>
+            <button id="btn-draw-center" type="button" class="card-btn card-back"></button>
+            <span id="center-deck-count" class="middle-deck-count">0 ใบ</span>
           </div>
 
           <div class="progress-area">
@@ -139,6 +140,6 @@
       showFatal("PROMISE ERROR: " + reason);
     });
   </script>
-  <script type="module" src="js/main.js?v=22"></script>
+  <script type="module" src="js/main.js?v=25"></script>
 </body>
 </html>
