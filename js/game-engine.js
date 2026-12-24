@@ -4,8 +4,8 @@ import {
   CONFLICT_TOKENS_BY_PLAYERS,
   shuffle,
   buildDeck
-} from "./constants.js";
-import { WONDER_TH } from "./i18n.js";
+} from "./constants.js?v=22";
+import { WONDER_TH } from "./i18n.js?v=22";
 
 export function createInitialDraftState(playerOrder, playerNames) {
   const picks = {};
@@ -95,17 +95,23 @@ export function getDeckIndicesForSeat(seat, playerCount) {
   };
 }
 
+function getTokenId(t) {
+  return typeof t === "string" ? t : t?.id;
+}
+
 export function canBuildStage(player, stage) {
-  const hasEngineering = player.progressTokens.some((t) => t.id === "engineering");
-  const hasEconomy = player.progressTokens.some((t) => t.id === "economy");
-  const coinPower = player.coins * (hasEconomy ? 2 : 1);
+  const tokens = player.progressTokens || [];
+  const hasEngineering = tokens.some((t) => getTokenId(t) === "engineering");
+  const hasEconomy = tokens.some((t) => getTokenId(t) === "economy");
+  const coinPower = (player.coins || 0) * (hasEconomy ? 2 : 1);
+  const resources = player.resources || [];
 
   if (hasEngineering) {
-    return player.resources.length + coinPower >= stage.count;
+    return resources.length + coinPower >= stage.count;
   }
 
   const counts = {};
-  for (const r of player.resources) counts[r] = (counts[r] || 0) + 1;
+  for (const r of resources) counts[r] = (counts[r] || 0) + 1;
 
   if (stage.type === "same") {
     const maxSame = Object.values(counts).reduce((m, v) => Math.max(m, v), 0);
@@ -148,7 +154,7 @@ function consumeResourcesForStage(player, stage) {
 
 function checkScienceSet(player) {
   const counts = {};
-  player.science.forEach((s) => (counts[s] = (counts[s] || 0) + 1));
+  (player.science || []).forEach((s) => (counts[s] = (counts[s] || 0) + 1));
   const pair = Object.entries(counts).find(([, c]) => c >= 2);
   if (pair) {
     for (let i = 0; i < 2; i++) player.science.splice(player.science.indexOf(pair[0]), 1);
@@ -164,10 +170,10 @@ function checkScienceSet(player) {
 
 function totalShields(player) {
   const wonder = WONDERS.find((w) => w.id === player.wonderId);
-  let shields = player.redCards.reduce((sum, c) => sum + c.shields, 0);
-  if (player.progressTokens.some((t) => t.id === "tactics")) shields += 2;
+  let shields = (player.redCards || []).reduce((sum, c) => sum + (c.shields || 0), 0);
+  if ((player.progressTokens || []).some((t) => getTokenId(t) === "tactics")) shields += 2;
   for (let i = 0; i < player.stagesBuilt; i++) {
-    if (wonder.stages[i]?.effect === "shield") shields += 1;
+    if (wonder?.stages?.[i]?.effect === "shield") shields += 1;
   }
   return shields;
 }
@@ -202,7 +208,7 @@ function resolveBattle(state) {
   });
 
   state.playerOrder.forEach((pid) => {
-    state.players[pid].redCards = state.players[pid].redCards.filter((c) => c.horns === 0);
+    state.players[pid].redCards = (state.players[pid].redCards || []).filter((c) => c.horns === 0);
   });
   state.conflictFlipped = 0;
   state.log.unshift(...logs);
@@ -241,8 +247,8 @@ export function applyCardChoice(state, playerId, source) {
   }
 
   const wonder = WONDERS.find((w) => w.id === player.wonderId);
-  const wonderLabel = WONDER_TH[wonder.id] || wonder.name;
-  const nextStage = wonder.stages[player.stagesBuilt];
+  const wonderLabel = WONDER_TH[wonder?.id] || wonder?.name || player.wonderName;
+  const nextStage = wonder?.stages?.[player.stagesBuilt];
   if (nextStage && canBuildStage(player, nextStage)) {
     consumeResourcesForStage(player, nextStage);
     player.stagesBuilt += 1;
@@ -292,14 +298,15 @@ function finishTurn(state) {
       const p = state.players[pid];
       const wonder = WONDERS.find((w) => w.id === p.wonderId);
       let vp = p.blueVp + p.militaryTokens * 3 + (state.catOwnerId === pid ? 2 : 0);
-      for (let i = 0; i < p.stagesBuilt; i++) vp += wonder.stages[i].vp;
-      p.progressTokens.forEach((t) => {
-        if (t.id === "culture") vp += 4;
-        if (t.id === "arts") vp += p.stagesBuilt >= 5 ? 6 : 4;
-        if (t.id === "politics") vp += p.catCards;
-        if (t.id === "strategy") vp += p.militaryTokens;
-        if (t.id === "education") vp += p.progressTokens.length * 2;
-        if (t.id === "architecture") vp += p.stagesBuilt * 2;
+      for (let i = 0; i < p.stagesBuilt; i++) vp += wonder?.stages?.[i]?.vp || 0;
+      (p.progressTokens || []).forEach((t) => {
+        const tid = getTokenId(t);
+        if (tid === "culture") vp += 4;
+        if (tid === "arts") vp += p.stagesBuilt >= 5 ? 6 : 4;
+        if (tid === "politics") vp += p.catCards;
+        if (tid === "strategy") vp += p.militaryTokens;
+        if (tid === "education") vp += (p.progressTokens || []).length * 2;
+        if (tid === "architecture") vp += p.stagesBuilt * 2;
       });
       scores[pid] = { name: p.name, vp, stages: p.stagesBuilt };
     });
