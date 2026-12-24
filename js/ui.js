@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=19";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=20";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=19";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=19";
+} from "./i18n.js?v=20";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=20";
 
 let inspectedPlayerId = null;
 
@@ -15,6 +15,12 @@ const PROGRESS_CATEGORIES = [
   { id: "strategy", icon: "⚔️", label: "กลยุทธ์" },
   { id: "law", icon: "⚖️", label: "กฎหมาย" },
   { id: "economy", icon: "🪙", label: "เศรษฐกิจ" }
+];
+
+const SCIENCE_SYMBOLS = [
+  { key: "compass", icon: "🧭", label: "เข็มทิศ" },
+  { key: "gear", icon: "⚙️", label: "เฟือง" },
+  { key: "tablet", icon: "📜", label: "ศิลา" }
 ];
 
 function formatCard(card, hidden = false) {
@@ -165,6 +171,17 @@ function countResources(player) {
   return counts;
 }
 
+function countScience(player) {
+  const counts = { compass: 0, gear: 0, tablet: 0 };
+  (player.science || []).forEach((s) => {
+    const key = String(typeof s === "string" ? s : s?.symbol || s?.type || "").toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(counts, key)) {
+      counts[key] += 1;
+    }
+  });
+  return counts;
+}
+
 function getOwnedProgressIds(player) {
   const set = new Set();
   (player.progressTokens || []).forEach((t) => {
@@ -192,8 +209,19 @@ function renderPlayerDeck(deckCards, sourceRole, canDrawThisDeck) {
 
 function renderSideDock(player) {
   const res = countResources(player);
+  const sci = countScience(player);
   const soldiers = player.redCards || [];
   const ownedProgress = getOwnedProgressIds(player);
+
+  const scienceHtml = SCIENCE_SYMBOLS.map((sym) => {
+    const n = sci[sym.key] || 0;
+    return `
+      <div class="science-chip ${n > 0 ? "" : "empty"}" title="${sym.label}: ${n}">
+        <span>${sym.icon}</span>
+        <span>${n}</span>
+      </div>
+    `;
+  }).join("");
 
   const soldierHtml = soldiers.length
     ? soldiers
@@ -214,7 +242,7 @@ function renderSideDock(player) {
   }).join("");
 
   return `
-    <aside class="seat-side-dock" aria-label="ทรัพยากร การ์ดทหาร และความก้าวหน้าของ ${player.name}">
+    <aside class="seat-side-dock" aria-label="ทรัพยากร วิทยาการ การ์ดทหาร และความก้าวหน้าของ ${player.name}">
       <div class="dock-section-title">ทรัพยากร</div>
       <div class="material-grid">
         <div class="material-chip" title="ไม้"><span>🪵</span><span>${res.wood}</span></div>
@@ -223,6 +251,9 @@ function renderSideDock(player) {
         <div class="material-chip" title="กระดาษ/แก้ว"><span>📜</span><span>${res.paper + res.glass}</span></div>
         <div class="material-chip coin" style="grid-column: span 2;" title="เหรียญ"><span>🪙</span><span>${player.coins}</span></div>
       </div>
+
+      <div class="dock-section-title">วิทยาการ (${(player.science || []).length})</div>
+      <div class="science-grid">${scienceHtml}</div>
 
       <div class="dock-section-title">การ์ดทหาร ${soldiers.length ? `(${soldiers.length})` : ""}</div>
       <div class="soldier-strip">${soldierHtml}</div>
