@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=21";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=22";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=21";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=21";
+} from "./i18n.js?v=22";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=22";
 
 let inspectedPlayerId = null;
 
@@ -162,7 +162,7 @@ function renderWonderMonumentSvg(wonder, player) {
 }
 
 function countResources(player) {
-  const counts = { wood: 0, brick: 0, stone: 0, paper: 0, glass: 0 };
+  const counts = { wood: 0, brick: 0, stone: 0, paper: 0, papyrus: 0, glass: 0 };
   (player.resources || []).forEach((r) => {
     const key = typeof r === "string" ? r : r?.resource || r?.type;
     if (key && Object.prototype.hasOwnProperty.call(counts, key)) {
@@ -213,6 +213,7 @@ function renderSideDock(player) {
   const sci = countScience(player);
   const soldiers = player.redCards || [];
   const ownedProgress = getOwnedProgressIds(player);
+  const papyrusTotal = res.paper + res.papyrus;
 
   const scienceHtml = SCIENCE_SYMBOLS.map((sym) => {
     const n = sci[sym.key] || 0;
@@ -249,7 +250,7 @@ function renderSideDock(player) {
         <div class="material-chip" title="ไม้"><span>🪵</span><span>${res.wood}</span></div>
         <div class="material-chip" title="อิฐ"><span>🧱</span><span>${res.brick}</span></div>
         <div class="material-chip" title="หิน"><span>🪨</span><span>${res.stone}</span></div>
-        <div class="material-chip" title="กระดาษ/แก้ว"><span>📜</span><span>${res.paper + res.glass}</span></div>
+        <div class="material-chip" title="ปาปิรุส: ${papyrusTotal} • แก้ว: ${res.glass}"><span>📜</span><span>${papyrusTotal + res.glass}</span></div>
         <div class="material-chip coin" style="grid-column: span 2;" title="เหรียญ"><span>🪙</span><span>${player.coins}</span></div>
       </div>
 
