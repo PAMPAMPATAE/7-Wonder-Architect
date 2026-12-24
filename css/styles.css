@@ -132,7 +132,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
-  width: min(460px, 38vw);
+  width: min(470px, 39vw);
   background: rgba(41, 37, 36, 0.98);
   border-radius: 20px;
   padding: 16px;
@@ -211,14 +211,12 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .seat-cluster.active-turn .seat-pod { border-color: var(--gold); box-shadow: 0 0 20px rgba(234, 179, 8, 0.42); }
 .seat-cluster.me .seat-pod { background: #2d261f; }
 
-/* Inner row: Deck on the left + Wonder SVG on the right */
 .seat-board-body {
   display: flex;
   align-items: stretch;
   gap: 8px;
 }
 
-/* Deck now lives inside the player board */
 .player-deck-slot {
   position: static;
   width: 82px;
@@ -269,7 +267,6 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .player-deck-btn.empty { background: #141210; border-style: dashed; border-color: #57534e; color: #78716c; }
 .player-deck-count { font-size: 0.66rem; color: #d6d3d1; font-weight: 700; }
 
-/* Side dock floats OUTWARD from the table (left for left seats, right for right/bottom seats) */
 .seat-side-dock {
   position: absolute;
   left: calc(100% + 10px);
@@ -290,19 +287,8 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   right: calc(100% + 10px);
 }
 
-.dock-section-title {
-  font-size: 0.68rem;
-  font-weight: 800;
-  color: var(--muted);
-  letter-spacing: 0.02em;
-}
-
-/* Material breakdown (wood, brick, stone, paper/glass, coins) */
-.material-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 4px;
-}
+.dock-section-title { font-size: 0.68rem; font-weight: 800; color: var(--muted); letter-spacing: 0.02em; }
+.material-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 .material-chip {
   background: #292524;
   border: 1px solid #57534e;
@@ -317,12 +303,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 }
 .material-chip.coin { border-color: var(--gold); color: #fde047; }
 
-/* Drawn green science cards strip */
-.science-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-}
+.science-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .science-chip {
   background: #14532d;
   border: 1px solid #4ade80;
@@ -336,19 +317,9 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   align-items: center;
   gap: 2px;
 }
-.science-chip.empty {
-  background: #141210;
-  border-style: dashed;
-  border-color: #3f6212;
-  color: #6b7280;
-}
+.science-chip.empty { background: #141210; border-style: dashed; border-color: #3f6212; color: #6b7280; }
 
-/* Separate soldier cards strip */
-.soldier-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
+.soldier-strip { display: flex; flex-wrap: wrap; gap: 4px; }
 .soldier-card-mini {
   background: #7f1d1d;
   border: 1px solid #f87171;
@@ -359,12 +330,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   font-weight: 800;
 }
 
-/* Separate progress token categories (always visible, buff glow when active) */
-.progress-category-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 4px;
-}
+.progress-category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 .progress-cat-chip {
   background: #141210;
   border: 1px dashed #57534e;
@@ -387,13 +353,7 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   box-shadow: 0 0 8px rgba(74, 222, 128, 0.35);
 }
 
-/* Active progress buff strip beside the player header */
-.progress-buff-strip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
+.progress-buff-strip { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .buff-badge {
   background: #14532d;
   border: 1px solid #86efac;
@@ -404,21 +364,13 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   font-weight: 800;
   box-shadow: 0 0 8px rgba(74, 222, 128, 0.4);
 }
-
 .dock-empty { font-size: 0.68rem; color: #78716c; }
 
-.seat-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
+.seat-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
 .seat-name { font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat-wonder-tag { font-size: 0.74rem; color: var(--gold); font-weight: 700; }
 .seat-scores { font-size: 0.78rem; font-weight: 800; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 
-/* Wonder frame with subtle graffiti/stencil texture background */
 .wonder-monument-frame {
   flex: 1;
   position: relative;
@@ -439,7 +391,6 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   padding: 6px;
 }
 
-/* Watermark graffiti title behind the SVG slots */
 .wonder-graffiti-bg {
   position: absolute;
   inset: 0;
@@ -455,21 +406,9 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   user-select: none;
 }
 
-.wonder-monument-svg {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 204px;
-  display: block;
-}
-.wonder-slot-shape {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
-}
-.wonder-slot-shape.built {
-  filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.55));
-}
+.wonder-monument-svg { position: relative; z-index: 1; width: 100%; height: 204px; display: block; }
+.wonder-slot-shape { transform-box: fill-box; transform-origin: center; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease; }
+.wonder-slot-shape.built { filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.55)); }
 .slot-cond { fill: #e7e5e4; font-size: 10.5px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, monospace; }
 .slot-vp { fill: #fde047; font-size: 13px; font-weight: 900; }
 .slot-badge { font-size: 12px; }
@@ -480,6 +419,14 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .center-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; justify-content: space-between; }
 
 .card-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.middle-deck-slot {
+  background: #1c1917;
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  padding: 8px 10px;
+  box-shadow: 0 0 16px rgba(234, 179, 8, 0.18);
+}
+.middle-deck-count { font-size: 0.75rem; font-weight: 800; color: #fde047; }
 .slot-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .card-btn {
   width: 108px; height: 136px; border-radius: 10px; border: 2px solid #57534e;
