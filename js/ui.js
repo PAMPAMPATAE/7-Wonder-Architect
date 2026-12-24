@@ -1,12 +1,12 @@
-import { WONDERS, RESOURCE_ICON } from "./constants.js?v=20";
+import { WONDERS, RESOURCE_ICON } from "./constants.js?v=21";
 import {
   WONDER_TH,
   WONDER_ABILITY_TH,
   WONDER_SVG,
   RESOURCE_TH,
   PROGRESS_TH
-} from "./i18n.js?v=20";
-import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=20";
+} from "./i18n.js?v=21";
+import { getDeckIndicesForSeat, canFinalizeDraft } from "./game-engine.js?v=21";
 
 let inspectedPlayerId = null;
 
@@ -152,6 +152,7 @@ function renderWonderMonumentSvg(wonder, player) {
 
   return `
     <div class="wonder-monument-frame">
+      <div class="wonder-graffiti-bg">${wonder?.id || ""}</div>
       <svg viewBox="0 0 260 212" class="wonder-monument-svg" aria-label="${WONDER_TH[wonder?.id] || wonder?.name}">
         <line x1="130" y1="8" x2="130" y2="204" stroke="#57534e" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.45" />
         ${slotMarkup}
@@ -541,7 +542,6 @@ export function renderGame(state, roomId, myId, handlers) {
     cluster.dataset.pid = pid;
 
     cluster.innerHTML = `
-      ${renderPlayerDeck(deckCards, sourceRole, canDrawThisDeck)}
       <div class="seat-pod">
         <div class="seat-header">
           <div style="min-width:0;">
@@ -553,7 +553,10 @@ export function renderGame(state, roomId, myId, handlers) {
             ${buffBadgesHtml ? `<div class="progress-buff-strip">${buffBadgesHtml}</div>` : ""}
           </div>
         </div>
-        ${renderWonderMonumentSvg(wonder, p)}
+        <div class="seat-board-body">
+          ${renderPlayerDeck(deckCards, sourceRole, canDrawThisDeck)}
+          ${renderWonderMonumentSvg(wonder, p)}
+        </div>
       </div>
       ${renderSideDock(p)}
     `;
