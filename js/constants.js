@@ -6,14 +6,15 @@ export const RESOURCE_ICON = {
   stone: "🪨",
   brick: "🧱",
   papyrus: "📜",
+  paper: "📜",
   glass: "🏺",
   coin: "🪙"
 };
 
 export const SCIENCE_ICON = {
-  compass: "📐",
+  compass: "🧭",
   gear: "⚙️",
-  tablet: " tablets"
+  tablet: "📜"
 };
 
 // Number of Conflict tokens by player count (official rulebook)
