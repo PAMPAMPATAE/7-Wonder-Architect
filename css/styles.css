@@ -186,13 +186,13 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   pointer-events: none;
 }
 
-/* Keep Wonder pod at the exact original seat center */
+/* Self-contained Wonder pod with deck inside */
 .seat-cluster {
   position: absolute;
   left: calc(50% + var(--x, 0px));
   top: calc(50% + var(--y, 0px));
   transform: translate(-50%, -50%);
-  width: 292px;
+  width: 370px;
   pointer-events: auto;
   z-index: 2;
 }
@@ -211,22 +211,27 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .seat-cluster.active-turn .seat-pod { border-color: var(--gold); box-shadow: 0 0 20px rgba(234, 179, 8, 0.42); }
 .seat-cluster.me .seat-pod { background: #2d261f; }
 
-/* Player's own deck sits directly on the LEFT of the player board */
+/* Inner row: Deck on the left + Wonder SVG on the right */
+.seat-board-body {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* Deck now lives inside the player board */
 .player-deck-slot {
-  position: absolute;
-  right: calc(100% + 10px);
-  top: 52px;
-  width: 88px;
+  position: static;
+  width: 82px;
+  flex-shrink: 0;
   background: #1c1917;
   border: 1.5px solid #57534e;
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
-  z-index: 3;
 }
 .player-deck-label { font-size: 0.68rem; font-weight: 800; color: var(--muted); }
 .player-deck-btn {
@@ -283,10 +288,6 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .seat-cluster.dock-outside-left .seat-side-dock {
   left: auto;
   right: calc(100% + 10px);
-}
-.seat-cluster.dock-outside-left .player-deck-slot {
-  right: auto;
-  left: calc(100% + 10px);
 }
 
 .dock-section-title {
@@ -417,15 +418,48 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
 .seat-wonder-tag { font-size: 0.74rem; color: var(--gold); font-weight: 700; }
 .seat-scores { font-size: 0.78rem; font-weight: 800; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 
+/* Wonder frame with subtle graffiti/stencil texture background */
 .wonder-monument-frame {
-  background: radial-gradient(circle at 50% 15%, #2b241d 0%, #12100e 100%);
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(234, 179, 8, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(220, 38, 38, 0.12), transparent 45%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.02),
+      rgba(255, 255, 255, 0.02) 4px,
+      transparent 4px,
+      transparent 10px
+    ),
+    #12100e;
   border: 1px solid #57534e;
   border-radius: 12px;
   padding: 6px;
 }
+
+/* Watermark graffiti title behind the SVG slots */
+.wonder-graffiti-bg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(234, 179, 8, 0.09);
+  transform: rotate(-12deg);
+  pointer-events: none;
+  user-select: none;
+}
+
 .wonder-monument-svg {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  height: 214px;
+  height: 204px;
   display: block;
 }
 .wonder-slot-shape {
@@ -515,5 +549,8 @@ input, select { padding: 10px; border-radius: 8px; border: 1px solid var(--surfa
   .table-center { position: static; transform: none; width: 100%; }
   .table-ring { position: static; min-width: 0; min-height: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
   .seat-cluster { position: static; transform: none; width: 100%; }
-  .player-deck-slot, .seat-side-dock { position: static; width: 100%; margin-top: 8px; }
+  .seat-side-dock { position: static; width: 100%; margin-top: 8px; }
+  .seat-board-body { flex-direction: column; }
+  .player-deck-slot { width: 100%; flex-direction: row; justify-content: space-between; }
+  .player-deck-btn { min-height: 44px; width: auto; flex: 1; }
 }
