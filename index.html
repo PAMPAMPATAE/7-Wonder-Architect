@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>7 Wonders Architects — ออนไลน์</title>
-  <link rel="stylesheet" href="css/styles.css?v=18" />
+  <link rel="stylesheet" href="css/styles.css?v=19" />
 </head>
 <body>
   <header class="topbar">
@@ -77,12 +77,6 @@
       <!-- Floating Cat Token that moves onto the owner's seat pod -->
       <div id="cat-token" class="cat-token" title="โทเคนแมว (ผู้ถือดูการ์ดกองกลางได้)">🐈</div>
 
-      <!-- Floating Left / Right neighbor decks -->
-      <div class="edge-deck edge-left" id="slot-left">
-        <span class="slot-label">กองซ้าย</span>
-        <button id="btn-draw-left" class="card-btn"></button>
-      </div>
-
       <section class="table-center">
         <div class="status-bar">
           <span id="turn-indicator"></span>
@@ -106,11 +100,6 @@
           </div>
         </div>
       </section>
-
-      <div class="edge-deck edge-right" id="slot-right">
-        <span class="slot-label">กองขวา</span>
-        <button id="btn-draw-right" class="card-btn"></button>
-      </div>
 
       <section id="players-grid" class="table-ring"></section>
     </div>
@@ -150,6 +139,6 @@
       showFatal("PROMISE ERROR: " + reason);
     });
   </script>
-  <script type="module" src="js/main.js?v=18"></script>
+  <script type="module" src="js/main.js?v=19"></script>
 </body>
 </html>
