@@ -177,14 +177,24 @@ export function buildSharedPool(playerCount) {
   return shuffle(pool);
 }
 
-export function dealGameDecks(playerCount, perPlayerCount = 25) {
-  const pool = buildSharedPool(playerCount);
-  const decks = {};
+export function dealGameDecks(playerCount, perPlayerCount = 25, centerCount = 36) {
+  const n = Math.min(7, Math.max(2, playerCount));
+  const needed = n * perPlayerCount + centerCount;
+  const pool = [];
 
-  for (let seat = 0; seat < playerCount; seat++) {
-    decks[seat] = pool.splice(0, Math.min(perPlayerCount, pool.length));
+  while (pool.length < needed) {
+    pool.push(...buildSharedPool(n));
   }
 
-  // Remaining cards form the central deck (exact retail remainder model)
-  return { decks, centerDeck: pool };
+  const shuffled = shuffle(pool).slice(0, needed);
+  const decks = {};
+
+  for (let seat = 0; seat < n; seat++) {
+    decks[seat] = shuffled.splice(0, perPlayerCount);
+  }
+
+  return {
+    decks,
+    centerDeck: shuffled.splice(0, centerCount)
+  };
 }
