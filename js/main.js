@@ -6,7 +6,7 @@ import {
   startGameInRoom,
   pushGameState,
   subscribeToRoom
-} from "./network.js?v=20";
+} from "./network.js?v=21";
 import {
   createInitialDraftState,
   createInitialGameState,
@@ -14,8 +14,8 @@ import {
   applyCardChoice,
   pickProgressToken,
   getDeckIndicesForSeat
-} from "./game-engine.js?v=20";
-import { renderLobby, renderDraft, renderGame } from "./ui.js?v=20";
+} from "./game-engine.js?v=21";
+import { renderLobby, renderDraft, renderGame } from "./ui.js?v=21";
 
 const BOT_NAMES = ["บอท อาร์ค", "บอท โซโล", "บอท ลูนา", "บอท ไททัน", "บอท โนวา", "บอท เร็กซ์"];
 
